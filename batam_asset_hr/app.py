@@ -56,7 +56,7 @@ def application() -> None:
                 st.rerun()
         company = None if scope_label == "BATAM Group" else scope_label
         if selected_page == "Executive Dashboard":
-            dashboard.render(session, company)
+            dashboard.render(session, company, user)
         elif selected_page == "Employee 360":
             employee_360.render(session, company)
         elif selected_page == "Succession & Retirement":

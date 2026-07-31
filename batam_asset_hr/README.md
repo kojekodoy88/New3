@@ -52,6 +52,8 @@ Restoring validates the encrypted container, archive paths, SQLite integrity, an
 
 After restoration, the application creates any current tables missing from an older backup before it writes the restore activity event. Keep the application version aligned with the backup version whenever possible, especially when restoring data from a much older release.
 
+Administrators also see a local dashboard indicator based on the most recent `BACKUP_CREATED` audit event. It shows immediately when no encrypted backup exists, becomes due seven days after the last backup, and is not shown to Trusted Users.
+
 ## Excel import
 
 Download the approved workbook from **Mass Data Import**. The importer recognizes these worksheets:

@@ -1,0 +1,33 @@
+{
+  "summary": "Static code-only review of the local backup reminder indicator across config/settings.py, services/audit_service.py, pages/dashboard.py, and app.py. No runtime execution, no packages installed, no external URLs used. All 9 review dimensions verified successfully.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "services/audit_service.py::backup_reminder_status", "issue": "Uses (datetime.now(utc) - occurred_at).days which truncates toward zero; a backup exactly 6d23h59m old will still report days_since=6 → 'current'. This matches the 'exactly seven days' spec but reviewers should be aware the boundary is calendar-day floor, not hour-based."},
+      {"endpoint": "services/audit_service.py::backup_reminder_status", "issue": "If AuditLog.occurred_at is stored naive by SQLite (SQLAlchemy DateTime without timezone=True), the tzinfo=None branch correctly assumes UTC. Verified server_default/utcnow usage elsewhere writes UTC, so this assumption is safe for this codebase."},
+      {"endpoint": "pages/dashboard.py::_backup_indicator", "issue": "status['last_backup'].strftime('%d %b %Y') displays only the date; the spec says 'displays last backup timing' — date-only is acceptable but adding time would improve fidelity for same-day backups."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Reminder queries only AuditLog rows with event_type=='BACKUP_CREATED' — no other event types leak in.",
+    "'missing' state (no BACKUP_CREATED rows) yields a visible st.warning banner — verified.",
+    "Threshold uses BACKUP_REMINDER_DAYS=7 with days_since >= 7 → 'due'; days<7 → 'current' with days_until_due=7-days_since. Matches spec.",
+    "UTC handling: datetime.now(timezone.utc) is aware; naive occurred_at is coerced with .replace(tzinfo=timezone.utc). Safe for SQLite naive datetimes.",
+    "Admin gating: pages/dashboard.py::render calls _backup_indicator only inside `if is_admin(user):` — Trusted Users never see the reminder.",
+    "app.py updated call: dashboard.render(session, company, user) matches new render(session, company, user) signature. It is the ONLY caller of dashboard.render in the repo (grep confirmed no dangling callers).",
+    "backup_reminder_status is read-only (session.scalar with a SELECT) — no INSERT/UPDATE/DELETE, no session.commit, therefore audit history is not mutated by rendering the reminder.",
+    "No scheduler, no threads, no network I/O, no subprocess. Imports only: json, datetime, typing, pandas, sqlalchemy, streamlit, plotly, local models/config/services.",
+    "No circular import risk: dashboard→audit_service and dashboard→auth_service; auth_service→audit_service; audit_service imports only models & settings. DAG is acyclic. AST parse of all four files succeeds.",
+    "README.md line 55 documents the behavior consistently with the implementation."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "static-review-pass", "frontend": "n/a"},
+  "seed_data_creation": "None (static review only).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Runtime deps (streamlit, sqlalchemy, pandas, plotly, passlib) are intentionally uninstalled. If future runtime tests are added, seed one User (ADMIN), zero AuditLog rows → expect state='missing'; then insert AuditLog(event_type='BACKUP_CREATED', occurred_at=utcnow()-timedelta(days=6)) → 'current' with days_until_due=1; days=7 → 'due'. Verify Trusted user path renders no reminder banner.",
+  "rca of the issue": "No bug found. Implementation correctly satisfies all 9 acceptance criteria: local-only AuditLog lookup, missing/due/current tri-state, 7-day threshold, UTC-safe timestamp normalization, admin-only render gating, correct app.py call signature, read-only session usage (no audit-history mutation), and zero external/scheduled side effects."
+}

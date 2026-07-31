@@ -4,6 +4,8 @@ import plotly.express as px
 import streamlit as st
 
 from services.analytics_service import competency_gaps, dashboard_metrics, pa_trend
+from services.audit_service import backup_reminder_status
+from services.auth_service import is_admin
 
 
 def _metric(label: str, value: int, note: str, orange: bool = False) -> None:
@@ -14,11 +16,25 @@ def _metric(label: str, value: int, note: str, orange: bool = False) -> None:
     )
 
 
-def render(session, company: str | None) -> None:
+def _backup_indicator(session) -> None:
+    status = backup_reminder_status(session)
+    if status["state"] == "missing":
+        st.warning("Encrypted backup needed — no local backup has been recorded yet. Open Backup & Restore to protect the database and employee photos.")
+    elif status["state"] == "due":
+        timestamp = status["last_backup"].strftime("%d %b %Y")
+        st.warning(f"Encrypted backup due — the last recorded backup was {timestamp}, {status['days_since']} days ago.")
+    else:
+        timestamp = status["last_backup"].strftime("%d %b %Y")
+        st.success(f"Backup status current — last encrypted backup: {timestamp}. Next reminder in {status['days_until_due']} day(s).")
+
+
+def render(session, company: str | None, user) -> None:
     scope = company or "BATAM Group"
     st.markdown('<div class="page-kicker">EXECUTIVE COMMAND CENTER</div>', unsafe_allow_html=True)
     st.markdown(f'<h1 class="page-title">People intelligence for {scope}</h1>', unsafe_allow_html=True)
     st.markdown('<p class="page-subtitle">A local, protected view across MEB, ELB, and DEB.</p>', unsafe_allow_html=True)
+    if is_admin(user):
+        _backup_indicator(session)
     metrics = dashboard_metrics(session, company)
     first, second, third = st.columns(3)
     with first:

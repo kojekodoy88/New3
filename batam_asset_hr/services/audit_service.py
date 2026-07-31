@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from typing import Any
 
 import pandas as pd
@@ -10,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from models.models import AuditLog, User
+from config.settings import BACKUP_REMINDER_DAYS
 
 
 MAX_DETAILS_CHARS = 2_000
@@ -62,6 +64,27 @@ def recent_activity(session: Session, event_type: str | None = None) -> pd.DataF
             for item in logs
         ]
     )
+
+
+def backup_reminder_status(session: Session) -> dict:
+    """Return an Admin dashboard reminder based on the last local backup event."""
+    last_backup = session.scalar(
+        select(AuditLog)
+        .where(AuditLog.event_type == "BACKUP_CREATED")
+        .order_by(AuditLog.occurred_at.desc(), AuditLog.id.desc())
+    )
+    if not last_backup:
+        return {"state": "missing", "last_backup": None, "days_since": None, "days_until_due": 0}
+    occurred_at = last_backup.occurred_at
+    if occurred_at.tzinfo is None:
+        occurred_at = occurred_at.replace(tzinfo=timezone.utc)
+    days_since = max(0, (datetime.now(timezone.utc) - occurred_at).days)
+    return {
+        "state": "due" if days_since >= BACKUP_REMINDER_DAYS else "current",
+        "last_backup": occurred_at,
+        "days_since": days_since,
+        "days_until_due": max(0, BACKUP_REMINDER_DAYS - days_since),
+    }
 
 
 def _readable_details(details: str | None) -> str:
