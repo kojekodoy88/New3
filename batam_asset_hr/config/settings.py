@@ -1,0 +1,24 @@
+"""Application configuration for the offline BATAM HR system."""
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+load_dotenv(ROOT_DIR / ".env")
+
+DATABASE_URL = os.getenv(
+    "BATAM_DATABASE_URL",
+    f"sqlite:///{ROOT_DIR / 'batam_hr.db'}",
+)
+BOOTSTRAP_EMAIL = os.getenv("BATAM_BOOTSTRAP_EMAIL")
+BOOTSTRAP_PASSWORD = os.getenv("BATAM_BOOTSTRAP_PASSWORD")
+BOOTSTRAP_NAME = os.getenv("BATAM_BOOTSTRAP_NAME", "Group HR Administrator")
+
+COMPANIES = ("MEB", "ELB", "DEB")
+ROLES = ("ADMIN", "TRUSTED_USER")
+RETIREMENT_AGE = 56
+MAX_LOGIN_ATTEMPTS = 5
+LOCKOUT_MINUTES = 15

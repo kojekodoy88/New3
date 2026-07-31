@@ -1,0 +1,75 @@
+"""BATAM ASSET HR Intelligence System — entirely local Streamlit entry point."""
+
+import streamlit as st
+
+from config.settings import COMPANIES
+from config.styles import apply_theme
+from database.connection import get_session
+from database.seed import initialize_database
+from pages import dashboard, employee_360, succession, upload_page, user_management
+from services.auth_service import authenticate, is_admin
+
+
+st.set_page_config(page_title="BATAM ASSET HR", page_icon="◈", layout="wide", initial_sidebar_state="expanded")
+apply_theme()
+initialize_database()
+
+
+def login_screen() -> None:
+    st.markdown('<div class="login-shell"><span class="security-badge">LOCAL · OFFLINE · PROTECTED</span><h1 class="login-title">BATAM ASSET HR</h1><p class="login-note">Sign in to the group intelligence system for MEB, ELB, and DEB.</p></div>', unsafe_allow_html=True)
+    with st.form("login_form"):
+        email = st.text_input("Email address", placeholder="name@batam.local")
+        password = st.text_input("Password", type="password")
+        submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
+    if submitted:
+        session = get_session()
+        try:
+            user, error = authenticate(session, email, password)
+            if error:
+                st.error(error)
+            else:
+                st.session_state["authenticated_user_id"] = user.id
+                st.rerun()
+        finally:
+            session.close()
+
+
+def application() -> None:
+    session = get_session()
+    try:
+        from models.models import User
+
+        user = session.get(User, st.session_state["authenticated_user_id"])
+        if not user or not user.is_active:
+            st.session_state.clear()
+            st.rerun()
+        with st.sidebar:
+            st.markdown('<div class="brand-lockup"><h1>BATAM<br>ASSET HR</h1><p>MEB · ELB · DEB</p></div>', unsafe_allow_html=True)
+            st.caption(f"Signed in as {user.full_name}")
+            scope_label = st.selectbox("Data scope", ("BATAM Group",) + COMPANIES)
+            page_options = ["Executive Dashboard", "Employee 360", "Succession & Retirement"]
+            if is_admin(user):
+                page_options += ["Mass Data Import", "User Management"]
+            selected_page = st.radio("Workspace", page_options, label_visibility="collapsed")
+            if st.button("Sign out", use_container_width=True):
+                st.session_state.clear()
+                st.rerun()
+        company = None if scope_label == "BATAM Group" else scope_label
+        if selected_page == "Executive Dashboard":
+            dashboard.render(session, company)
+        elif selected_page == "Employee 360":
+            employee_360.render(session, company)
+        elif selected_page == "Succession & Retirement":
+            succession.render(session, company)
+        elif selected_page == "Mass Data Import":
+            upload_page.render(session)
+        elif selected_page == "User Management":
+            user_management.render(session)
+    finally:
+        session.close()
+
+
+if "authenticated_user_id" not in st.session_state:
+    login_screen()
+else:
+    application()
