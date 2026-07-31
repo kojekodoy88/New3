@@ -62,9 +62,15 @@ def application() -> None:
         elif selected_page == "Succession & Retirement":
             succession.render(session, company)
         elif selected_page == "Mass Data Import":
-            upload_page.render(session)
+            if is_admin(user):
+                upload_page.render(session)
+            else:
+                st.error("You do not have permission to access this workspace.")
         elif selected_page == "User Management":
-            user_management.render(session)
+            if is_admin(user):
+                user_management.render(session)
+            else:
+                st.error("You do not have permission to access this workspace.")
     finally:
         session.close()
 

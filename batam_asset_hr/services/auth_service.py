@@ -17,6 +17,10 @@ def hash_password(password: str) -> str:
     return password_context.hash(password)
 
 
+def verify_password(password: str, password_hash: str) -> bool:
+    return password_context.verify(password, password_hash)
+
+
 def validate_password(password: str) -> str | None:
     if len(password) < 12:
         return "Password must be at least 12 characters."
@@ -36,7 +40,7 @@ def authenticate(session: Session, email: str, password: str) -> tuple[User | No
         return None, "Invalid email or password."
     if user.locked_until and user.locked_until > now:
         return None, "This account is temporarily locked. Contact an administrator."
-    if not password_context.verify(password, user.password_hash):
+    if not verify_password(password, user.password_hash):
         user.failed_attempts += 1
         if user.failed_attempts >= MAX_LOGIN_ATTEMPTS:
             user.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)

@@ -24,7 +24,7 @@ def retirement_date(employee: Employee) -> date | None:
     try:
         return employee.birth_date.replace(year=target_year)
     except ValueError:
-        return date(target_year, 2, 28)
+        return date(target_year, 3, 1)
 
 
 def days_to_retirement(employee: Employee) -> int | None:
