@@ -28,6 +28,7 @@ def apply_theme() -> None:
         .stDownloadButton > button { background: #006FE6; color: #FFFFFF; border: none; border-radius: 6px; font-weight: 800; }
         .stTextInput input, .stSelectbox div[data-baseweb="select"] > div { border-radius: 6px; border-color: #C7D9EA; }
         .stDataFrame { border: 1px solid #DCE8F4; border-radius: 8px; overflow: hidden; }
+        [data-testid="stImage"] img { border: 1px solid #DCE8F4; border-radius: 8px; }
         .login-shell { max-width: 440px; margin: 9vh auto 0; background: rgba(255,255,255,.96); border: 1px solid #DCE8F4; border-radius: 8px; padding: 2.5rem; box-shadow: 0 20px 50px rgba(0, 74, 150, .14); }
         .login-title { font-family: 'Arial Narrow', 'Trebuchet MS', sans-serif; color: var(--navy); font-size: 2rem; margin: 0; }
         .login-note { color: #64748B; font-size: .9rem; margin: .6rem 0 1.8rem; }

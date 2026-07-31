@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from models.models import Employee
 from services.analytics_service import age_on, days_to_retirement
+from services.photo_service import photo_file
 
 
 def render(session, company: str | None) -> None:
@@ -19,6 +20,14 @@ def render(session, company: str | None) -> None:
         st.info("No employee records are available in this scope.")
         return
     selected = st.selectbox("Find an employee", employees, format_func=lambda person: f"{person.full_name} · {person.employee_code} · {person.company}")
+    local_photo = photo_file(selected)
+    if local_photo:
+        photo, profile = st.columns((.32, .68), gap="large")
+        with photo:
+            st.image(str(local_photo), caption=f"{selected.full_name} · local photo", use_container_width=True)
+        with profile:
+            st.caption("Employee profile")
+            st.write(selected.current_position or "Position not recorded")
     summary = [
         {"Employee ID": selected.employee_code, "Company": selected.company, "Position": selected.current_position or "—", "Grade": selected.current_grade or "—", "Age": age_on(selected.birth_date) or "—", "Retirement countdown": f"{days_to_retirement(selected):,} days" if days_to_retirement(selected) is not None else "—"},
     ]

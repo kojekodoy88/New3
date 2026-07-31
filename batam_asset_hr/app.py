@@ -6,7 +6,7 @@ from config.settings import COMPANIES
 from config.styles import apply_theme
 from database.connection import get_session
 from database.seed import initialize_database
-from pages import dashboard, employee_360, succession, upload_page, user_management
+from pages import dashboard, employee_360, photo_management, reports, succession, upload_page, user_management
 from services.auth_service import authenticate, is_admin
 
 
@@ -47,9 +47,9 @@ def application() -> None:
             st.markdown('<div class="brand-lockup"><h1>BATAM<br>ASSET HR</h1><p>MEB · ELB · DEB</p></div>', unsafe_allow_html=True)
             st.caption(f"Signed in as {user.full_name}")
             scope_label = st.selectbox("Data scope", ("BATAM Group",) + COMPANIES)
-            page_options = ["Executive Dashboard", "Employee 360", "Succession & Retirement"]
+            page_options = ["Executive Dashboard", "Employee 360", "Succession & Retirement", "Leadership Reports"]
             if is_admin(user):
-                page_options += ["Mass Data Import", "User Management"]
+                page_options += ["Mass Data Import", "Employee Photos", "User Management"]
             selected_page = st.radio("Workspace", page_options, label_visibility="collapsed")
             if st.button("Sign out", use_container_width=True):
                 st.session_state.clear()
@@ -61,9 +61,16 @@ def application() -> None:
             employee_360.render(session, company)
         elif selected_page == "Succession & Retirement":
             succession.render(session, company)
+        elif selected_page == "Leadership Reports":
+            reports.render(session, company)
         elif selected_page == "Mass Data Import":
             if is_admin(user):
                 upload_page.render(session)
+            else:
+                st.error("You do not have permission to access this workspace.")
+        elif selected_page == "Employee Photos":
+            if is_admin(user):
+                photo_management.render(session)
             else:
                 st.error("You do not have permission to access this workspace.")
         elif selected_page == "User Management":

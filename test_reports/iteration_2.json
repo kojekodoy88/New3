@@ -1,0 +1,42 @@
+{
+  "summary": "Static/code-level verification of the new photo storage + printable report packs added to /app/batam_asset_hr. No processes started, no external URLs. All 7 requested checks PASS.",
+  "verification_checks": {
+    "1_secure_local_photo_storage": "PASS - services/photo_service.py::_image_extension validates PNG (\\x89PNG\\r\\n\\x1a\\n), JPEG (\\xff\\xd8\\xff) and WEBP (RIFF...WEBP) magic bytes before writing. save_photo enforces MAX_PHOTO_BYTES=5*1024*1024 (config/settings.py), creates PHOTO_DIRECTORY (ROOT_DIR/data/employee_photos) with parents=True, writes atomically via temporary.replace(target), and deletes the previous file only after commit. photo_file() confines resolved candidate paths under PHOTO_DIRECTORY via candidate.resolve().relative_to(PHOTO_DIRECTORY.resolve()) so path traversal is blocked. remove_photo also clears DB reference before unlinking. Stored path is relative to ROOT_DIR (target.relative_to(PHOTO_DIRECTORY.parent.parent)).",
+    "2_photo_manager_admin_only": "PASS - In app.py, 'Employee Photos' is appended to page_options only when is_admin(user). The route branch (elif selected_page == 'Employee Photos') re-checks is_admin(user) before calling photo_management.render, showing an explicit permission error otherwise. Trusted users therefore cannot see or reach the workspace.",
+    "3_employee_360_view_only": "PASS - pages/employee_360.py imports only photo_file (viewer helper); it does not import save_photo or remove_photo. It renders st.image(str(local_photo), ...) when a photo exists and offers no uploader, no save button, and no remove button. All authenticated users (including TRUSTED_USER) reach it via the sidebar radio.",
+    "4_reports_self_contained_local_html": "PASS - services/report_service.py::_document embeds all styling inline (<style>...</style>), a data-URI base64 photo, and an inline window.print() button. grep of report_service.py for src=/href=/url( returns only the base64 data: URI. No <link>, <script src>, Google Fonts, CDN, or remote asset is referenced. Reports are delivered via st.download_button (text/html) and rendered locally via st.components.v1.html — no network calls.",
+    "5_report_content_coverage": "PASS - group_report renders three metric cards (total_employees, critical_positions, retiring_soon) plus '5-year PA trend' (pa_trend), 'Competency gap overview' (competency_gaps), and 'Retirement horizon · next 3 years' built from days_to_retirement() filtered to 0..1095 days. employee_report renders an Employee summary table (code, company, position, grade, age, retirement countdown), Career history, Performance appraisals (sorted desc by year), and Competency matrix & certifications with expiry.",
+    "6_no_external_http_or_api_calls": "PASS - grep -rE 'https?://|requests\\.|httpx|urllib|aiohttp|fetch\\(|openai|anthropic|socket\\.|smtplib' over /app/batam_asset_hr returned NO MATCHES. Only inline data: URIs and Streamlit-native download/component calls are used.",
+    "7_python_syntax_and_imports": "PASS - `python -m compileall -q /app/batam_asset_hr` exited 0 with no output. All new files (config/settings.py, services/photo_service.py, services/report_service.py, pages/photo_management.py, pages/reports.py, pages/employee_360.py, app.py) compile cleanly."
+  },
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "services/photo_service.save_photo", "issue": "photo_path is stored relative to ROOT_DIR (e.g. 'data/employee_photos/employee-...jpg'); if ROOT_DIR is later moved and the DB retains absolute-looking joined paths it still works, but consider storing only the filename and always resolving via PHOTO_DIRECTORY / filename for extra robustness."},
+      {"endpoint": "services/photo_service._image_extension", "issue": "WEBP signature check reads payload[8:12] without a length guard; on payloads shorter than 12 bytes this returns an empty slice and safely falls through to None, but an explicit len(payload) >= 12 check would make intent clearer."},
+      {"endpoint": "services/report_service._photo_html", "issue": "Photo is base64-embedded without a size cap in the report; a legitimately-uploaded 5 MB photo yields a large HTML file. Acceptable offline, but a downscale/thumbnail step (e.g. PIL) would keep report packs lean."},
+      {"endpoint": "pages/photo_management.render", "issue": "The 'Save' and 'Remove' buttons share the same st.columns block without unique keys; Streamlit auto-generates keys from labels here so it works, but adding explicit key= arguments would be safer if labels ever change."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [
+    "(Optional) Store only the photo filename in Employee.photo_path and always resolve via PHOTO_DIRECTORY / name.",
+    "(Optional) Add an explicit len(payload) >= 12 guard in _image_extension before the WEBP slice.",
+    "(Optional) Downscale embedded photos in employee_report to keep the HTML pack small."
+  ],
+  "critical_code_review_comments": [
+    "Photo path traversal is correctly prevented by resolving the candidate and calling relative_to(PHOTO_DIRECTORY.resolve()); the ValueError branch returns None so hostile photo_path values cannot escape the storage directory.",
+    "Atomic write via temporary.replace(target) + post-commit unlink of the previous file avoids leaving orphaned files on partial failure.",
+    "Photo-manager is protected in two places (sidebar visibility + route branch is_admin check) - defense-in-depth applied since iteration 1.",
+    "Reports are fully self-contained: inline <style>, base64 data-URI photos, no <link>/<script src>/@import, and only an inline window.print() handler. Truly offline-safe.",
+    "No new external HTTP client or API import was added; grep is clean across the whole app package."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "N/A (skipped per request)"},
+  "test_credentials": "None used. Static verification only; no login exercised.",
+  "seed_data_creation": "None. No files were created or modified.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Standalone offline Streamlit + SQLite app under /app/batam_asset_hr. New in this iteration: services/photo_service.py (magic-byte validation, 5 MB cap, atomic write, path-traversal guarded delete), services/report_service.py (self-contained HTML pack with inline CSS + base64 photo), pages/photo_management.py (admin-only), pages/employee_360.py (view-only photo), pages/reports.py (download group + individual packs). App is not runnable in this workspace because SQLAlchemy/Streamlit are intentionally not installed - do static checks only unless the owner installs deps."
+}

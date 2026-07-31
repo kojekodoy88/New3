@@ -11,7 +11,8 @@ batam_asset_hr/
 ├── database/               # SQLite engine and safe bootstrap setup
 ├── models/                 # SQLAlchemy HR entities
 ├── pages/                  # Streamlit dashboard and work areas
-├── services/               # login, analytics, and Excel import logic
+├── services/               # login, analytics, photos, reports, and Excel import logic
+├── data/employee_photos/   # local administrator-managed employee photos
 ├── .env.example            # local-only first administrator variables
 ├── app.py                  # protected application entry point
 └── requirements.txt
@@ -29,7 +30,15 @@ The initial administrator is created only when both `BATAM_BOOTSTRAP_EMAIL` and 
 ## Access roles
 
 - **Administrator**: Uses dashboards, profiles, succession analytics, workbook import, and local user management.
-- **Trusted User**: Uses dashboards, profiles, and succession analytics in read-only mode.
+- **Trusted User**: Uses dashboards, profiles, report packs, and succession analytics in read-only mode.
+
+## Local employee photos
+
+Administrators can add, replace, and remove verified PNG, JPEG, and WEBP photo files through **Employee Photos**. Files are limited to 5 MB and saved only under `data/employee_photos/`. Trusted Users can view photos in **Employee 360**, but cannot change them.
+
+## Printable leadership packs
+
+Both roles can create **Leadership Reports** for a workforce scope or an individual employee. Each report downloads as a self-contained local HTML file with print styling and a built-in print command, allowing leadership to print it or save a local PDF without sending HR data to another service.
 
 ## Excel import
 
