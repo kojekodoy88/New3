@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import logging
 import secrets
@@ -70,6 +71,28 @@ def restore_encrypted_backup(payload: bytes, passphrase: str, actor_email: str) 
     except Exception as error:
         _record_restore_event("BACKUP_RESTORE_REJECTED", actor_email, {"reason": str(error)[:500]})
         raise
+
+
+def verify_encrypted_backup(payload: bytes, passphrase: str) -> dict:
+    """Verify a backup without changing the active database or photo directory."""
+    _validate_passphrase(passphrase)
+    archive = _decrypt_archive(payload, passphrase)
+    with tempfile.TemporaryDirectory(prefix="batam-verify-") as temporary:
+        staging = Path(temporary)
+        database, photos, metadata = _validate_and_stage_archive(archive, staging)
+        database_summary = _database_summary(database)
+        photo_count = len([entry for entry in photos.iterdir() if entry.is_file()])
+    return {
+        "verified_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": metadata.get("created_at", "Unknown"),
+        "photo_files": photo_count,
+        "archive_bytes": len(payload),
+        "database_bytes": database_summary["database_bytes"],
+        "employees": database_summary["employees"],
+        "users": database_summary["users"],
+        "audit_records": database_summary["audit_records"],
+        "fingerprint": hashlib.sha256(payload).hexdigest(),
+    }
 
 
 def _database_path() -> Path:
@@ -180,6 +203,9 @@ def _validate_and_stage_archive(archive: bytes, staging: Path) -> tuple[Path, Pa
     except (zipfile.BadZipFile, OSError, json.JSONDecodeError) as error:
         raise ValueError("The decrypted backup contents are invalid.") from error
     _validate_database(database)
+    photo_count = len([entry for entry in photos.iterdir() if entry.is_file()])
+    if metadata.get("photo_files") != photo_count:
+        raise ValueError("The backup photo inventory does not match its manifest.")
     return database, photos, metadata
 
 
@@ -204,6 +230,23 @@ def _validate_database(database: Path) -> None:
         connection.close()
     if not result or result[0] != "ok" or not {"users", "employees"}.issubset(tables):
         raise ValueError("The backup database failed validation.")
+
+
+def _database_summary(database: Path) -> dict:
+    connection = sqlite3.connect(database)
+    try:
+        tables = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        employees = connection.execute("SELECT COUNT(*) FROM employees").fetchone()[0]
+        users = connection.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+        audit_records = connection.execute("SELECT COUNT(*) FROM audit_logs").fetchone()[0] if "audit_logs" in tables else 0
+    finally:
+        connection.close()
+    return {
+        "database_bytes": database.stat().st_size,
+        "employees": employees,
+        "users": users,
+        "audit_records": audit_records,
+    }
 
 
 def _replace_local_data(database_source: Path, photo_source: Path, staging: Path, actor_email: str, metadata: dict) -> dict:

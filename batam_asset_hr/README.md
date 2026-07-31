@@ -54,6 +54,8 @@ After restoration, the application creates any current tables missing from an ol
 
 Administrators also see a local dashboard indicator based on the most recent `BACKUP_CREATED` audit event. It shows immediately when no encrypted backup exists, becomes due seven days after the last backup, and is not shown to Trusted Users.
 
+The optional **Verify encrypted backup** tab decrypts a selected backup only into a temporary local workspace. It authenticates the encrypted container, validates the archive manifest and photo inventory, checks SQLite integrity and required tables, then provides an on-screen outcome and a downloadable self-contained HTML report. Verification never restores or changes active HR data.
+
 ## Excel import
 
 Download the approved workbook from **Mass Data Import**. The importer recognizes these worksheets:
