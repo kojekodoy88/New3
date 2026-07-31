@@ -25,14 +25,14 @@ def render(session) -> None:
             st.info("No local photo has been added.")
     with controls:
         upload = st.file_uploader("Choose photo", type=["png", "jpg", "jpeg", "webp"], help="PNG, JPEG, or WEBP only. Maximum 5 MB.")
-        if upload and st.button("Save local photo", type="primary", use_container_width=True):
+        if upload and st.button("Save local photo", type="primary", use_container_width=True, key="save-local-photo"):
             try:
                 save_photo(session, employee, upload.getvalue())
                 st.success("The local employee photo was saved.")
                 st.rerun()
             except ValueError as error:
                 st.error(str(error))
-        if existing_photo and st.button("Remove photo", use_container_width=True):
+        if existing_photo and st.button("Remove photo", use_container_width=True, key="remove-local-photo"):
             remove_photo(session, employee)
             st.success("The local employee photo was removed.")
             st.rerun()

@@ -5,8 +5,10 @@ from __future__ import annotations
 import base64
 from datetime import date
 from html import escape
+from io import BytesIO
 
 import pandas as pd
+from PIL import Image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -77,10 +79,13 @@ def _photo_html(employee: Employee) -> str:
     stored_photo = photo_file(employee)
     if not stored_photo:
         return ""
-    encoded = base64.b64encode(stored_photo.read_bytes()).decode("ascii")
-    extension = stored_photo.suffix.lower().lstrip(".")
-    mime = "image/jpeg" if extension == "jpg" else f"image/{extension}"
-    return f'<img class="photo" alt="Employee photo" src="data:{mime};base64,{encoded}">'
+    with Image.open(stored_photo) as image:
+        thumbnail = image.convert("RGB")
+        thumbnail.thumbnail((320, 320))
+        output = BytesIO()
+        thumbnail.save(output, format="JPEG", quality=78, optimize=True)
+    encoded = base64.b64encode(output.getvalue()).decode("ascii")
+    return f'<img class="photo" alt="Employee photo" src="data:image/jpeg;base64,{encoded}">'
 
 
 def employee_report(employee: Employee) -> str:
