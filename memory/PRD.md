@@ -1,21 +1,21 @@
 # BATAM ASSET HR Intelligence System — Product Record
 
 ## Original Problem Statement
-Create a complete, production-ready, strictly local and offline BATAM ASSET HR Intelligence System for MEB, ELB, and DEB. It must provide secure local RBAC login, executive intelligence, validated Excel imports, Employee 360, succession analytics, local photo management, printable leadership packs, audit history, encrypted recovery, backup reminders, and backup validation.
+Create a complete, production-ready, strictly local and offline BATAM ASSET HR Intelligence System for MEB, ELB, and DEB. It must provide secure local RBAC login, executive intelligence, validated Excel imports, Employee 360, succession analytics, local photo management, printable leadership packs, audit history, encrypted recovery, backup reminders, validation, and verification history.
 
 ## Architecture Decisions
 - Standalone Streamlit multipage application in `/app/batam_asset_hr`.
 - SQLite with SQLAlchemy stores all data locally; no HTTP clients, cloud APIs, internet integrations, schedulers, or background services.
-- Passlib/Bcrypt protects local credentials; service modules implement authorization, transactions, audit events, encryption, reminders, and non-destructive verification.
+- Passlib/Bcrypt protects local credentials; service modules implement authorization, transactions, audit events, encryption, reminders, non-destructive verification, and read-only history queries.
 - Workbook processing uses Pandas and OpenPyXL; Plotly renders local interactive charts.
 - Employee photos are signature-verified, locally stored files under `data/employee_photos`; only generated filenames are persisted.
 - Leadership packs and verification reports are self-contained printable HTML documents.
 - `audit_logs` is an append-only SQLite table with indexed UTC timestamps, actor identity, event type, target reference, and bounded non-sensitive details.
 - Encrypted backup containers use AES-256-GCM authentication with a per-backup random salt and nonce; a strong creation passphrase is derived via Scrypt and is never persisted.
-- Backup reminders query only local `BACKUP_CREATED` audit events and render only for Administrators.
+- Backup reminders, verification summaries, and filtering query only local audit events and render only for Administrators.
 
 ## User Personas
-- Group HR Administrator: controls local users, approved HR workbooks, photo records, activity history, encrypted backup/recovery, verification, and data-safety reminders.
+- Group HR Administrator: controls local users, approved HR workbooks, photo records, activity history, encrypted backup/recovery, verification, verification history, and data-safety reminders.
 - Trusted User: reviews group dashboards, Employee 360 profiles, printable leadership packs, and succession analytics without write access.
 
 ## Core Requirements
@@ -26,7 +26,7 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 - Administrator-only management of local photos; view-only photo access for Trusted Users.
 - Downloadable, print-ready workforce and individual Employee 360 leadership packs.
 - Indefinitely retained local audit history for logins, imports, photos, reports, user creation, bootstrap, backup, restore, and verification events.
-- Administrator-only encrypted backup, restore, and non-destructive verification for both the database and employee photo folder.
+- Administrator-only encrypted backup, restore, non-destructive verification, and full verification history for both the database and employee photo folder.
 - Administrator-only local backup status reminder every seven days after the last encrypted backup.
 
 ## Implemented — Initial Build
@@ -45,12 +45,11 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 - AES-256-GCM authenticated encryption, fresh salt/nonce, Scrypt passphrase derivation, strict creation-time passphrase validation, safe archive validation, and recovery copies during restore.
 - Backup creation, restoration, rejected restoration attempts, and the seven-day Admin reminder are completely local.
 
-## Feature Added — Backup Verification Report
-- Added a non-destructive Verify encrypted backup tab for Administrators.
-- Verification decrypts only into a temporary local workspace, validates encryption authentication, archive manifest/path safety, photo inventory, SQLite integrity, and required tables without restoring data.
-- Produces an on-screen success summary plus downloadable self-contained HTML report with counts, timestamps, encrypted-file fingerprint, and size information.
+## Feature Added — Backup Verification & History
+- Non-destructive verification decrypts only into a temporary local workspace, validates encryption authentication, archive manifest/path safety, photo inventory, SQLite integrity, and required tables, then produces an on-screen outcome and downloadable HTML report.
 - Successful and failed verifications are logged locally without passwords, passphrases, keys, or HR record contents.
-- Verification uses uniform decryption failure feedback for any incorrect passphrase.
+- Verification History provides Administrators the latest outcome, last checked UTC time, passed/failed totals, and a complete filterable table of all local verification records.
+- The summary is read-only, introduces no new backup operation, and is inaccessible to Trusted Users.
 
 ## Prioritized Backlog
 ### P0
@@ -58,11 +57,12 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 - Store encrypted backup files and their passphrases separately in secure physical locations.
 ### P1
 - Add per-company personnel administration screens for single-record updates.
-- Add an optional locally generated backup verification history summary for Administrators.
+- Add optional export of the verification-history table as local CSV for compliance reviews.
 ### P2
 - Add configurable retirement-age policy and configurable local reminder interval.
+- Add server-side pagination for very large local verification histories.
 
 ## Next Tasks
 - Place a completed approved workbook into the Mass Data Import workflow.
 - Create Trusted User accounts for authorized HR viewers.
-- Create the first encrypted backup after import, verify it using the new tab, retain its local verification report, and store its passphrase separately.
+- Create the first encrypted backup after import, verify it, retain its local verification report, and review its status in Verification History.
