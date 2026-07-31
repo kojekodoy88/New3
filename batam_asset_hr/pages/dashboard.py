@@ -21,10 +21,10 @@ def _backup_indicator(session) -> None:
     if status["state"] == "missing":
         st.warning("Encrypted backup needed — no local backup has been recorded yet. Open Backup & Restore to protect the database and employee photos.")
     elif status["state"] == "due":
-        timestamp = status["last_backup"].strftime("%d %b %Y")
+        timestamp = status["last_backup"].strftime("%d %b %Y %H:%M UTC")
         st.warning(f"Encrypted backup due — the last recorded backup was {timestamp}, {status['days_since']} days ago.")
     else:
-        timestamp = status["last_backup"].strftime("%d %b %Y")
+        timestamp = status["last_backup"].strftime("%d %b %Y %H:%M UTC")
         st.success(f"Backup status current — last encrypted backup: {timestamp}. Next reminder in {status['days_until_due']} day(s).")
 
 

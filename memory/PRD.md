@@ -1,20 +1,21 @@
 # BATAM ASSET HR Intelligence System — Product Record
 
 ## Original Problem Statement
-Create a complete, production-ready, strictly local and offline BATAM ASSET HR Intelligence System for MEB, ELB, and DEB. It must provide secure local RBAC login, an executive dashboard, validated Excel mass import, Employee 360, succession/retirement intelligence, local photo management, printable leadership packs, audit history, and protected recovery.
+Create a complete, production-ready, strictly local and offline BATAM ASSET HR Intelligence System for MEB, ELB, and DEB. It must provide secure local RBAC login, executive intelligence, validated Excel imports, Employee 360, succession analytics, local photo management, printable leadership packs, audit history, encrypted recovery, and data-safety guidance.
 
 ## Architecture Decisions
 - Standalone Streamlit multipage application in `/app/batam_asset_hr`.
-- SQLite with SQLAlchemy stores all data locally; no HTTP clients, cloud APIs, or internet integrations.
-- Passlib/Bcrypt protects local credentials; service modules implement authorization, transactions, and audit events.
+- SQLite with SQLAlchemy stores all data locally; no HTTP clients, cloud APIs, internet integrations, schedulers, or background services.
+- Passlib/Bcrypt protects local credentials; service modules implement authorization, transactions, audit events, encryption, and read-only reminder calculations.
 - Workbook processing uses Pandas and OpenPyXL; Plotly renders local interactive charts.
 - Employee photos are signature-verified, locally stored files under `data/employee_photos`; only generated filenames are persisted.
 - Leadership packs are self-contained printable HTML documents with embedded, downscaled local photo previews.
 - `audit_logs` is an append-only SQLite table with indexed UTC timestamps, actor identity, event type, target reference, and bounded non-sensitive details.
 - Encrypted backup containers use AES-256-GCM authentication with a per-backup random salt and nonce; a strong passphrase is derived via Scrypt and is never persisted.
+- Backup reminders query only local `BACKUP_CREATED` audit events and render only for Administrators.
 
 ## User Personas
-- Group HR Administrator: controls local users, approved HR workbooks, employee photo records, activity history, and encrypted backup/recovery.
+- Group HR Administrator: controls local users, approved HR workbooks, photo records, activity history, encrypted backup/recovery, and data-safety reminders.
 - Trusted User: reviews group dashboards, Employee 360 profiles, printable leadership packs, and succession analytics without write access.
 
 ## Core Requirements
@@ -26,6 +27,7 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 - Downloadable, print-ready workforce and individual Employee 360 leadership packs.
 - Indefinitely retained local audit history for logins, imports, photos, reports, user creation, and system bootstrap events.
 - Administrator-only encrypted backup and restore for both the database and employee photo folder.
+- Administrator-only local backup status reminder every seven days after the last encrypted backup.
 
 ## Implemented — Initial Build
 - Complete structure, local configuration, SQLite SQLAlchemy models, bootstrap procedure, and bcrypt authentication.
@@ -33,24 +35,17 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 - Approved Excel template generation and secure import for basic data, career history, performance appraisals, and competency matrices.
 - Offline-first white, bright-blue, and orange visual system with localhost-only Streamlit configuration.
 
-## Feature Added — Local Photos & Leadership Reports
-- Administrator-only Photo Management page for validated PNG, JPEG, and WEBP files (maximum 5 MB), atomic writes, safe replacement, and safe removal.
-- Employee 360 displays existing locally stored photographs to all authorized users without exposing management controls to Trusted Users.
-- Leadership Reports page creates workforce intelligence packs for BATAM Group or a company, plus individual Employee 360 packs.
-- Packs are self-contained local HTML with print styling and a print command; embedded profile previews are downscaled before inclusion.
+## Feature Added — Local Photos, Leadership Reports & Audit Trail
+- Administrator-only validated local photo management; Trusted Users have photo viewing only.
+- Self-contained printable workforce and individual Employee 360 leadership packs.
+- Append-only audit history and Administrator-only, read-only Audit Activity view for logins, imports, photos, reports, users, and system bootstrap events.
 
-## Feature Added — Local Audit Trail
-- Added an indefinitely retained `audit_logs` SQLite table and an Administrator-only, read-only Audit Activity page.
-- Tracks successful, failed, blocked, and locked-account login outcomes without storing passwords, hashes, tokens, or session data.
-- Tracks successful/rejected mass imports, photo saves/removals, report downloads, local user creation, and bootstrap administrator events.
-- Failed imports write their audit record in a new transaction after the HR data transaction is rolled back.
-
-## Feature Added — Encrypted Backup & Restore
-- Added an Administrator-only Backup & Restore page that creates a single encrypted `.batambak` file containing a consistent SQLite snapshot, photo folder, and manifest.
-- Uses AES-256-GCM authenticated encryption, fresh salt/nonce per backup, Scrypt passphrase derivation, strict passphrase validation, and no passphrase persistence.
-- Restore verifies container authentication, safe archive paths, size limits, manifest version, SQLite integrity, and required tables before replacing data.
-- Restore keeps recovery copies of the prior database and photo directory and rolls them back if replacement fails; successful restores sign out the active user.
-- Backup creation, restoration, and rejected restoration attempts are written to local audit history without secrets.
+## Feature Added — Encrypted Backup, Restore & Reminder
+- Administrator-only Backup & Restore page creates one encrypted `.batambak` container for the SQLite database and photo directory.
+- AES-256-GCM authenticated encryption, fresh salt/nonce, Scrypt passphrase derivation, strict passphrase validation, safe archive validation, and recovery copies during restore.
+- Backup creation, restoration, and rejected restoration attempts are recorded locally without secrets.
+- Administrator dashboard now shows backup status from local audit records: no backup, due after seven days, or current with the exact UTC backup time and days remaining.
+- Trusted Users do not see the reminder, and the indicator performs no automatic backup or external communication.
 
 ## Prioritized Backlog
 ### P0
@@ -58,11 +53,11 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 - Store encrypted backup files and their passphrases separately in secure physical locations.
 ### P1
 - Add per-company personnel administration screens for single-record updates.
-- Add a local backup reminder indicator that does not schedule or transmit anything automatically.
+- Add an optional local backup verification report generated only when an Administrator requests it.
 ### P2
-- Add configurable retirement-age policy and optional locally generated backup verification report.
+- Add configurable retirement-age policy and configurable local reminder interval.
 
 ## Next Tasks
 - Place a completed approved workbook into the Mass Data Import workflow.
 - Create Trusted User accounts for authorized HR viewers.
-- Create an encrypted backup after importing initial data, store its passphrase separately, and verify recovery on a non-production copy.
+- Create the first encrypted backup after import, store its passphrase separately, and use the Admin dashboard indicator to maintain the seven-day backup rhythm.
