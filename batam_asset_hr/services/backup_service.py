@@ -75,7 +75,6 @@ def restore_encrypted_backup(payload: bytes, passphrase: str, actor_email: str) 
 
 def verify_encrypted_backup(payload: bytes, passphrase: str) -> dict:
     """Verify a backup without changing the active database or photo directory."""
-    _validate_passphrase(passphrase)
     archive = _decrypt_archive(payload, passphrase)
     with tempfile.TemporaryDirectory(prefix="batam-verify-") as temporary:
         staging = Path(temporary)
