@@ -9,7 +9,7 @@ from models.models import User
 from services.auth_service import create_user
 
 
-def render(session) -> None:
+def render(session, actor) -> None:
     st.markdown('<div class="page-kicker">LOCAL ACCESS GOVERNANCE</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="page-title">User management</h1>', unsafe_allow_html=True)
     st.markdown('<p class="page-subtitle">Grant read-only reporting access only to people you trust.</p>', unsafe_allow_html=True)
@@ -22,7 +22,7 @@ def render(session) -> None:
             submitted = st.form_submit_button("Create user", type="primary")
         if submitted:
             try:
-                create_user(session, full_name, email, password, role)
+                create_user(session, full_name, email, password, role, actor)
                 st.success("Local user account created.")
             except ValueError as error:
                 st.error(str(error))

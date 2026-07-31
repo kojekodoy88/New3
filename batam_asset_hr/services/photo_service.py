@@ -10,7 +10,8 @@ from PIL import Image, UnidentifiedImageError
 from sqlalchemy.orm import Session
 
 from config.settings import MAX_PHOTO_BYTES, PHOTO_DIRECTORY
-from models.models import Employee
+from models.models import Employee, User
+from services.audit_service import record_event
 
 
 def _image_extension(payload: bytes) -> str | None:
@@ -35,7 +36,7 @@ def photo_file(employee: Employee) -> Path | None:
     return candidate if candidate.is_file() else None
 
 
-def save_photo(session: Session, employee: Employee, payload: bytes) -> None:
+def save_photo(session: Session, employee: Employee, payload: bytes, actor: User) -> None:
     extension = _image_extension(payload)
     if not extension:
         raise ValueError("Only valid PNG, JPEG, and WEBP image files are allowed.")
@@ -54,14 +55,16 @@ def save_photo(session: Session, employee: Employee, payload: bytes) -> None:
     temporary.write_bytes(payload)
     temporary.replace(target)
     employee.photo_path = filename
+    record_event(session, "PHOTO_SAVED", actor=actor, target_type="Employee", target_reference=employee.employee_code)
     session.commit()
     if previous_file and previous_file != target:
         previous_file.unlink(missing_ok=True)
 
 
-def remove_photo(session: Session, employee: Employee) -> None:
+def remove_photo(session: Session, employee: Employee, actor: User) -> None:
     existing_file = photo_file(employee)
     employee.photo_path = None
+    record_event(session, "PHOTO_REMOVED", actor=actor, target_type="Employee", target_reference=employee.employee_code)
     session.commit()
     if existing_file:
         existing_file.unlink(missing_ok=True)

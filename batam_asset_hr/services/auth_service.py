@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from config.settings import LOCKOUT_MINUTES, MAX_LOGIN_ATTEMPTS, ROLES
 from models.models import User
+from services.audit_service import record_event
 
 
 password_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -34,26 +35,33 @@ def validate_password(password: str) -> str | None:
 
 
 def authenticate(session: Session, email: str, password: str) -> tuple[User | None, str | None]:
-    user = session.scalar(select(User).where(User.email == email.strip().lower()))
+    normalized_email = email.strip().lower()
+    user = session.scalar(select(User).where(User.email == normalized_email))
     now = datetime.utcnow()
     if not user or not user.is_active:
+        record_event(session, "LOGIN_FAILED", actor_email=normalized_email, details={"reason": "invalid credentials"})
+        session.commit()
         return None, "Invalid email or password."
     if user.locked_until and user.locked_until > now:
+        record_event(session, "LOGIN_BLOCKED", actor=user, details={"reason": "account temporarily locked"})
+        session.commit()
         return None, "This account is temporarily locked. Contact an administrator."
     if not verify_password(password, user.password_hash):
         user.failed_attempts += 1
         if user.failed_attempts >= MAX_LOGIN_ATTEMPTS:
             user.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
             user.failed_attempts = 0
+        record_event(session, "LOGIN_FAILED", actor=user, details={"reason": "invalid credentials"})
         session.commit()
         return None, "Invalid email or password."
     user.failed_attempts = 0
     user.locked_until = None
+    record_event(session, "LOGIN_SUCCESS", actor=user)
     session.commit()
     return user, None
 
 
-def create_user(session: Session, full_name: str, email: str, password: str, role: str) -> User:
+def create_user(session: Session, full_name: str, email: str, password: str, role: str, actor: User) -> User:
     normalized_email = email.strip().lower()
     if role not in ROLES:
         raise ValueError("Unknown role.")
@@ -69,6 +77,15 @@ def create_user(session: Session, full_name: str, email: str, password: str, rol
         role=role,
     )
     session.add(user)
+    session.flush()
+    record_event(
+        session,
+        "USER_CREATED",
+        actor=actor,
+        target_type="User",
+        target_reference=user.email,
+        details={"role": user.role},
+    )
     session.commit()
     return user
 

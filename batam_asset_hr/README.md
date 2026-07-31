@@ -11,7 +11,7 @@ batam_asset_hr/
 ├── database/               # SQLite engine and safe bootstrap setup
 ├── models/                 # SQLAlchemy HR entities
 ├── pages/                  # Streamlit dashboard and work areas
-├── services/               # login, analytics, photos, reports, and Excel import logic
+├── services/               # login, audit, analytics, photos, reports, and Excel import logic
 ├── data/employee_photos/   # local administrator-managed employee photos
 ├── .env.example            # local-only first administrator variables
 ├── app.py                  # protected application entry point
@@ -39,6 +39,10 @@ Administrators can add, replace, and remove verified PNG, JPEG, and WEBP photo f
 ## Printable leadership packs
 
 Both roles can create **Leadership Reports** for a workforce scope or an individual employee. Each report downloads as a self-contained local HTML file with print styling and a built-in print command, allowing leadership to print it or save a local PDF without sending HR data to another service.
+
+## Local audit activity
+
+The SQLite `audit_logs` table retains activity indefinitely. It captures login outcomes, successful or rejected mass imports, local photo changes, report creation, and local user creation without recording passwords or photo contents. Only Administrators can view the read-only **Audit Activity** page.
 
 ## Excel import
 

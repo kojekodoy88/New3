@@ -7,7 +7,7 @@ from models.models import Employee
 from services.photo_service import photo_file, remove_photo, save_photo
 
 
-def render(session) -> None:
+def render(session, actor) -> None:
     st.markdown('<div class="page-kicker">LOCAL MEDIA MANAGEMENT</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="page-title">Employee photos</h1>', unsafe_allow_html=True)
     st.markdown('<p class="page-subtitle">Upload photos directly to the protected local application folder. Photos are never sent outside this machine.</p>', unsafe_allow_html=True)
@@ -27,12 +27,12 @@ def render(session) -> None:
         upload = st.file_uploader("Choose photo", type=["png", "jpg", "jpeg", "webp"], help="PNG, JPEG, or WEBP only. Maximum 5 MB.")
         if upload and st.button("Save local photo", type="primary", use_container_width=True, key="save-local-photo"):
             try:
-                save_photo(session, employee, upload.getvalue())
+                save_photo(session, employee, upload.getvalue(), actor)
                 st.success("The local employee photo was saved.")
                 st.rerun()
             except ValueError as error:
                 st.error(str(error))
         if existing_photo and st.button("Remove photo", use_container_width=True, key="remove-local-photo"):
-            remove_photo(session, employee)
+            remove_photo(session, employee, actor)
             st.success("The local employee photo was removed.")
             st.rerun()

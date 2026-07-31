@@ -1,0 +1,55 @@
+"""Append-only local audit records without sensitive credential data."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pandas as pd
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from models.models import AuditLog, User
+
+
+def record_event(
+    session: Session,
+    event_type: str,
+    actor: User | None = None,
+    *,
+    actor_email: str | None = None,
+    target_type: str | None = None,
+    target_reference: str | None = None,
+    details: dict[str, Any] | None = None,
+) -> AuditLog:
+    """Stage an audit record in the caller's current transaction."""
+    log = AuditLog(
+        actor_user_id=actor.id if actor else None,
+        actor_name=actor.full_name if actor else None,
+        actor_email=actor.email if actor else actor_email,
+        event_type=event_type,
+        target_type=target_type,
+        target_reference=target_reference,
+        details=json.dumps(details, default=str, ensure_ascii=True) if details else None,
+    )
+    session.add(log)
+    return log
+
+
+def recent_activity(session: Session, event_type: str | None = None) -> pd.DataFrame:
+    query = select(AuditLog).order_by(AuditLog.occurred_at.desc(), AuditLog.id.desc())
+    if event_type:
+        query = query.where(AuditLog.event_type == event_type)
+    logs = list(session.scalars(query))
+    return pd.DataFrame(
+        [
+            {
+                "Date & time (UTC)": item.occurred_at,
+                "Actor": item.actor_name or item.actor_email or "Unknown",
+                "Activity": item.event_type.replace("_", " ").title(),
+                "Target": " · ".join(part for part in [item.target_type, item.target_reference] if part) or "—",
+                "Details": item.details or "—",
+            }
+            for item in logs
+        ]
+    )

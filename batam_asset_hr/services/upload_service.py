@@ -10,7 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from config.settings import COMPANIES
-from models.models import CareerHistory, CompetencyRecord, Employee, PerformanceAppraisal
+from models.models import CareerHistory, CompetencyRecord, Employee, PerformanceAppraisal, User
+from services.audit_service import record_event
 
 
 SHEET_ALIASES = {
@@ -87,22 +88,22 @@ def _validate_frame(kind: str, frame: pd.DataFrame) -> list[str]:
     return []
 
 
-def import_workbook(session: Session, workbook: bytes) -> dict:
-    excel = pd.ExcelFile(BytesIO(workbook), engine="openpyxl")
-    recognized = [(name, _sheet_kind(name)) for name in excel.sheet_names]
-    recognized = [(name, kind) for name, kind in recognized if kind]
-    if not recognized:
-        raise ValueError("No approved worksheet names were found in this workbook.")
-    errors: list[str] = []
-    parsed: list[tuple[str, pd.DataFrame]] = []
-    for sheet_name, kind in recognized:
-        frame = pd.read_excel(excel, sheet_name=sheet_name)
-        errors.extend(_validate_frame(kind, frame))
-        parsed.append((kind, frame))
-    if errors:
-        raise ValueError(" ".join(errors))
+def import_workbook(session: Session, workbook: bytes, actor: User) -> dict:
     totals = {"employees": 0, "career_records": 0, "appraisals": 0, "competencies": 0}
     try:
+        excel = pd.ExcelFile(BytesIO(workbook), engine="openpyxl")
+        recognized = [(name, _sheet_kind(name)) for name in excel.sheet_names]
+        recognized = [(name, kind) for name, kind in recognized if kind]
+        if not recognized:
+            raise ValueError("No approved worksheet names were found in this workbook.")
+        errors: list[str] = []
+        parsed: list[tuple[str, pd.DataFrame]] = []
+        for sheet_name, kind in recognized:
+            frame = pd.read_excel(excel, sheet_name=sheet_name)
+            errors.extend(_validate_frame(kind, frame))
+            parsed.append((kind, frame))
+        if errors:
+            raise ValueError(" ".join(errors))
         for kind, frame in parsed:
             for _, row in frame.iterrows():
                 if kind == "basic":
@@ -117,9 +118,12 @@ def import_workbook(session: Session, workbook: bytes) -> dict:
                 elif kind == "competencies":
                     _upsert_competency(session, row)
                     totals["competencies"] += 1
+        record_event(session, "MASS_IMPORT_COMPLETED", actor=actor, target_type="Workbook", details=totals)
         session.commit()
     except Exception as error:
         session.rollback()
+        record_event(session, "MASS_IMPORT_REJECTED", actor=actor, target_type="Workbook", details={"reason": str(error)[:500]})
+        session.commit()
         raise ValueError(f"Import cancelled. No data was changed: {error}") from error
     return totals
 

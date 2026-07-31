@@ -1,3 +1,3 @@
-from models.models import CareerHistory, CompetencyRecord, Employee, PerformanceAppraisal, User
+from models.models import AuditLog, CareerHistory, CompetencyRecord, Employee, PerformanceAppraisal, User
 
-__all__ = ["CareerHistory", "CompetencyRecord", "Employee", "PerformanceAppraisal", "User"]
+__all__ = ["AuditLog", "CareerHistory", "CompetencyRecord", "Employee", "PerformanceAppraisal", "User"]
