@@ -50,6 +50,8 @@ Only Administrators can use **Backup & Restore**. Each downloadable `.batambak` 
 
 Restoring validates the encrypted container, archive paths, SQLite integrity, and required tables before it replaces local data. The workflow keeps an in-process recovery copy of the existing database and photo directory if replacement cannot complete, then signs the user out after a successful restore.
 
+After restoration, the application creates any current tables missing from an older backup before it writes the restore activity event. Keep the application version aligned with the backup version whenever possible, especially when restoring data from a much older release.
+
 ## Excel import
 
 Download the approved workbook from **Mass Data Import**. The importer recognizes these worksheets:

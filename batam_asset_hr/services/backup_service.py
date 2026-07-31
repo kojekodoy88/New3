@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import secrets
 import shutil
 import sqlite3
@@ -28,9 +29,10 @@ MAGIC = b"BATAMHRB1"
 SALT_BYTES = 16
 NONCE_BYTES = 12
 KEY_BYTES = 32
-SCRYPT_N = 2**14
+SCRYPT_N = 2**17
 SCRYPT_R = 8
 SCRYPT_P = 1
+logger = logging.getLogger(__name__)
 
 
 def validate_passphrase(passphrase: str) -> str | None:
@@ -134,7 +136,7 @@ def _decrypt_archive(payload: bytes, passphrase: str) -> bytes:
     header_length = struct.unpack(">I", payload[position : position + 4])[0]
     header_start = position + 4
     header_end = header_start + header_length
-    if header_length > 2_048 or header_end >= len(payload):
+    if header_length > 2_048 or header_end > len(payload):
         raise ValueError("The backup file header is invalid.")
     try:
         header = json.loads(payload[header_start:header_end])
@@ -208,27 +210,34 @@ def _replace_local_data(database_source: Path, photo_source: Path, staging: Path
     database_target = _database_path()
     original_database = staging / "original.sqlite"
     original_photos = staging / "original_photos"
-    _snapshot_database(database_target, original_database)
+    removed_photos = staging / "removed_photos"
+    has_original_database = database_target.is_file()
+    if has_original_database:
+        _snapshot_database(database_target, original_database)
     if PHOTO_DIRECTORY.is_dir():
         shutil.copytree(PHOTO_DIRECTORY, original_photos)
     engine.dispose()
     replacement_database = staging / "replacement.sqlite"
     shutil.copy2(database_source, replacement_database)
-    photos_replaced = False
+    database_replaced = False
     try:
         replacement_database.replace(database_target)
+        database_replaced = True
         if PHOTO_DIRECTORY.is_dir():
-            PHOTO_DIRECTORY.replace(staging / "removed_photos")
+            PHOTO_DIRECTORY.replace(removed_photos)
         PHOTO_DIRECTORY.parent.mkdir(parents=True, exist_ok=True)
         photo_source.replace(PHOTO_DIRECTORY)
-        photos_replaced = True
     except Exception as error:
+        if database_replaced and database_target.exists():
+            database_target.unlink()
         if original_database.exists():
             original_database.replace(database_target)
-        if photos_replaced and PHOTO_DIRECTORY.exists():
+        if PHOTO_DIRECTORY.exists():
             shutil.rmtree(PHOTO_DIRECTORY)
         if original_photos.exists():
             original_photos.replace(PHOTO_DIRECTORY)
+        elif removed_photos.exists():
+            removed_photos.replace(PHOTO_DIRECTORY)
         raise RuntimeError("Restore could not be completed; the original local data was restored.") from error
     Base.metadata.create_all(bind=engine)
     _record_restore_event("BACKUP_RESTORED", actor_email, {"photo_files": metadata.get("photo_files", 0)})
@@ -236,12 +245,16 @@ def _replace_local_data(database_source: Path, photo_source: Path, staging: Path
 
 
 def _record_restore_event(event_type: str, actor_email: str, details: dict) -> None:
-    session = SessionLocal()
+    session = None
     try:
+        session = SessionLocal()
         record_event(session, event_type, actor_email=actor_email, target_type="Encrypted Backup", details=details)
         session.commit()
+    except Exception:
+        logger.exception("Unable to write local backup audit event")
     finally:
-        session.close()
+        if session:
+            session.close()
 
 
 def _validate_passphrase(passphrase: str) -> None:

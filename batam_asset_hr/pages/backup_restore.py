@@ -34,7 +34,10 @@ def render(session, actor) -> None:
                 except (OSError, ValueError, RuntimeError) as error:
                     st.error(str(error))
         if st.session_state.get("encrypted_backup"):
-            st.download_button("Download encrypted backup", data=st.session_state["encrypted_backup"], file_name=st.session_state["encrypted_backup_name"], mime="application/octet-stream", use_container_width=True)
+            downloaded = st.download_button("Download encrypted backup", data=st.session_state["encrypted_backup"], file_name=st.session_state["encrypted_backup_name"], mime="application/octet-stream", use_container_width=True)
+            if downloaded:
+                st.session_state.pop("encrypted_backup", None)
+                st.session_state.pop("encrypted_backup_name", None)
     with restore_tab:
         st.warning("Restoring replaces the current local database and employee photo folder. You will be signed out when it completes.")
         with st.form("restore_backup_form"):
