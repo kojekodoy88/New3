@@ -4,6 +4,7 @@ from datetime import datetime
 
 import streamlit as st
 
+from pages.verification_history import render as render_verification_history
 from services.audit_service import record_event
 from services.backup_service import create_encrypted_backup, restore_encrypted_backup, verify_encrypted_backup
 from services.verification_report_service import build_verification_report
@@ -13,7 +14,7 @@ def render(session, actor) -> None:
     st.markdown('<div class="page-kicker">OFFLINE DATA PROTECTION</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="page-title">Backup & restore</h1>', unsafe_allow_html=True)
     st.markdown('<p class="page-subtitle">Every backup contains the local SQLite database and employee photos in one passphrase-encrypted file. The passphrase is never stored.</p>', unsafe_allow_html=True)
-    backup_tab, verify_tab, restore_tab = st.tabs(["Create encrypted backup", "Verify encrypted backup", "Restore encrypted backup"])
+    backup_tab, verify_tab, history_tab, restore_tab = st.tabs(["Create encrypted backup", "Verify encrypted backup", "Verification history", "Restore encrypted backup"])
     with backup_tab:
         with st.form("create_backup_form"):
             passphrase = st.text_input("Backup passphrase", type="password")
@@ -87,6 +88,8 @@ def render(session, actor) -> None:
             if downloaded:
                 st.session_state.pop("backup_verification_report", None)
                 st.session_state.pop("backup_verification_name", None)
+    with history_tab:
+        render_verification_history(session)
     with restore_tab:
         st.warning("Restoring replaces the current local database and employee photo folder. You will be signed out when it completes.")
         with st.form("restore_backup_form"):

@@ -56,6 +56,8 @@ Administrators also see a local dashboard indicator based on the most recent `BA
 
 The optional **Verify encrypted backup** tab decrypts a selected backup only into a temporary local workspace. It authenticates the encrypted container, validates the archive manifest and photo inventory, checks SQLite integrity and required tables, then provides an on-screen outcome and a downloadable self-contained HTML report. Verification never restores or changes active HR data.
 
+The **Verification history** tab provides Administrators with the latest verification result, last check time, passed/failed totals, and a full filterable local history table. It reads the indefinitely retained audit trail only and does not modify backup or HR data.
+
 ## Excel import
 
 Download the approved workbook from **Mass Data Import**. The importer recognizes these worksheets:
