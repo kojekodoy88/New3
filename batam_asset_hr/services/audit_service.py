@@ -12,6 +12,9 @@ from sqlalchemy.orm import Session
 from models.models import AuditLog, User
 
 
+MAX_DETAILS_CHARS = 2_000
+
+
 def record_event(
     session: Session,
     event_type: str,
@@ -23,6 +26,12 @@ def record_event(
     details: dict[str, Any] | None = None,
 ) -> AuditLog:
     """Stage an audit record in the caller's current transaction."""
+    serialized_details = json.dumps(details, default=str, ensure_ascii=True) if details else None
+    if serialized_details and len(serialized_details) > MAX_DETAILS_CHARS:
+        serialized_details = json.dumps(
+            {"truncated": True, "summary": serialized_details[: MAX_DETAILS_CHARS - 80]},
+            ensure_ascii=True,
+        )
     log = AuditLog(
         actor_user_id=actor.id if actor else None,
         actor_name=actor.full_name if actor else None,
@@ -30,7 +39,7 @@ def record_event(
         event_type=event_type,
         target_type=target_type,
         target_reference=target_reference,
-        details=json.dumps(details, default=str, ensure_ascii=True) if details else None,
+        details=serialized_details,
     )
     session.add(log)
     return log
@@ -48,8 +57,20 @@ def recent_activity(session: Session, event_type: str | None = None) -> pd.DataF
                 "Actor": item.actor_name or item.actor_email or "Unknown",
                 "Activity": item.event_type.replace("_", " ").title(),
                 "Target": " · ".join(part for part in [item.target_type, item.target_reference] if part) or "—",
-                "Details": item.details or "—",
+                "Details": _readable_details(item.details),
             }
             for item in logs
         ]
     )
+
+
+def _readable_details(details: str | None) -> str:
+    if not details:
+        return "—"
+    try:
+        values = json.loads(details)
+    except json.JSONDecodeError:
+        return details
+    if not isinstance(values, dict):
+        return str(values)
+    return " · ".join(f"{key.replace('_', ' ').title()}: {value}" for key, value in values.items())

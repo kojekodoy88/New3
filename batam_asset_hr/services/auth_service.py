@@ -51,6 +51,7 @@ def authenticate(session: Session, email: str, password: str) -> tuple[User | No
         if user.failed_attempts >= MAX_LOGIN_ATTEMPTS:
             user.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
             user.failed_attempts = 0
+            record_event(session, "ACCOUNT_LOCKED", actor=user, details={"reason": "maximum login attempts reached"})
         record_event(session, "LOGIN_FAILED", actor=user, details={"reason": "invalid credentials"})
         session.commit()
         return None, "Invalid email or password."

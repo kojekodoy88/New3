@@ -5,6 +5,7 @@ from sqlalchemy import select
 from config.settings import BOOTSTRAP_EMAIL, BOOTSTRAP_NAME, BOOTSTRAP_PASSWORD
 from database.connection import Base, SessionLocal, engine
 from models.models import User
+from services.audit_service import record_event
 from services.auth_service import hash_password, validate_password, verify_password
 
 
@@ -27,11 +28,25 @@ def initialize_database() -> None:
                     role="ADMIN",
                 )
             )
+            record_event(
+                session,
+                "SYSTEM_BOOTSTRAP",
+                target_type="User",
+                target_reference=BOOTSTRAP_EMAIL.lower(),
+                details={"action": "initial administrator created"},
+            )
             session.commit()
         elif not verify_password(BOOTSTRAP_PASSWORD, existing_user.password_hash):
             existing_user.password_hash = hash_password(BOOTSTRAP_PASSWORD)
             existing_user.failed_attempts = 0
             existing_user.locked_until = None
+            record_event(
+                session,
+                "SYSTEM_BOOTSTRAP",
+                target_type="User",
+                target_reference=BOOTSTRAP_EMAIL.lower(),
+                details={"action": "bootstrap password rotated"},
+            )
             session.commit()
     finally:
         session.close()
