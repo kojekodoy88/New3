@@ -11,7 +11,7 @@ batam_asset_hr/
 ├── database/               # SQLite engine and safe bootstrap setup
 ├── models/                 # SQLAlchemy HR entities
 ├── pages/                  # Streamlit dashboard and work areas
-├── services/               # login, audit, analytics, photos, reports, and Excel import logic
+├── services/               # login, audit, backup, analytics, photos, reports, and Excel import logic
 ├── data/employee_photos/   # local administrator-managed employee photos
 ├── .env.example            # local-only first administrator variables
 ├── app.py                  # protected application entry point
@@ -43,6 +43,12 @@ Both roles can create **Leadership Reports** for a workforce scope or an individ
 ## Local audit activity
 
 The SQLite `audit_logs` table retains activity indefinitely. It captures login outcomes, successful or rejected mass imports, local photo changes, report creation, and local user creation without recording passwords or photo contents. Only Administrators can view the read-only **Audit Activity** page.
+
+## Encrypted backup and restore
+
+Only Administrators can use **Backup & Restore**. Each downloadable `.batambak` file contains the local SQLite database and employee photo folder inside one AES-256-GCM encrypted archive. A unique salt and a passphrase-derived Scrypt key protect every backup; the passphrase is requested each time and is never written to disk, the database, or `.env`.
+
+Restoring validates the encrypted container, archive paths, SQLite integrity, and required tables before it replaces local data. The workflow keeps an in-process recovery copy of the existing database and photo directory if replacement cannot complete, then signs the user out after a successful restore.
 
 ## Excel import
 

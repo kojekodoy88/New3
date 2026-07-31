@@ -1,0 +1,41 @@
+{
+  "summary": "Static code review of Admin-only encrypted local backup/restore workflow (backup_service.py, pages/backup_restore.py, app.py, audit_service.py, settings.py). No runtime execution per instructions. All 9 review dimensions verified: AES-256-GCM authenticated encryption with random 16B salt + 12B nonce; scrypt KDF; passphrase strength gate (>=16 chars, upper/lower/digit); no passphrase or key stored anywhere; encrypted payload contains manifest.json + database.sqlite + photos/* inside AAD-authenticated container (MAGIC=BATAMHRB1 + header used as AAD); restore validates magic/header size cap (2 KiB)/JSON structure/GCM tag/no-directory-entries/no-symlink/no-path-traversal (parts==2 and prefix 'photos/')/MAX_BACKUP_FILES=10000/MAX_BACKUP_BYTES=2 GiB/PRAGMA integrity_check/required tables {users, employees}/manifest format+version==1; original DB + photo tree snapshotted before replacement and rolled back on failure; UI is gated by is_admin(user) both in sidebar nav and in the route branch; audit rows written for BACKUP_CREATED / BACKUP_RESTORED / BACKUP_RESTORE_REJECTED with no secrets, error reason truncated to 500 chars, details JSON truncation at 2000 chars; on successful restore st.session_state.clear() + st.rerun() signs the user out; no HTTP/network calls introduced (only cryptography, sqlite3, zipfile, shutil, sqlalchemy, streamlit); imports & Python syntax verified via ast.parse; cryptography>=42 is declared in requirements.txt.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "services/backup_service.py::_derive_key", "issue": "scrypt cost parameter SCRYPT_N=2**14 (16384) is below current OWASP guidance (>=2**17) for interactive passphrases. Fine for offline admin use but consider raising N."},
+      {"endpoint": "services/backup_service.py::_replace_local_data", "issue": "_snapshot_database(database_target, original_database) raises FileNotFoundError if the local SQLite DB does not yet exist (first-time restore before any DB is created). Minor edge case; guard with source.is_file() and skip snapshot when absent."},
+      {"endpoint": "services/backup_service.py::_replace_local_data", "issue": "The rollback branch checks 'if photos_replaced and PHOTO_DIRECTORY.exists(): shutil.rmtree'; photos_replaced is set True only after the final photo replace succeeds, so this branch is effectively unreachable and dead code. If PHOTO_DIRECTORY.replace(...) on line 221 fails, PHOTO_DIRECTORY may still exist and photo_source.replace(PHOTO_DIRECTORY) can then fail because the target directory is not empty. Consider removing the current PHOTO_DIRECTORY explicitly before restoring."},
+      {"endpoint": "services/backup_service.py::_decrypt_archive", "issue": "Boundary check uses 'header_end >= len(payload)' which rejects payloads with zero-byte ciphertext. AES-GCM would already reject that; harmless but semantically it should be '>' to accept the theoretical (tag-only) tail."},
+      {"endpoint": "services/backup_service.py::_record_restore_event", "issue": "BACKUP_RESTORED is written by opening a fresh SessionLocal AFTER the database file has been replaced, so the record lands in the newly-restored (potentially older) database. Per agent note this is accepted, but audit_log table absence in an older/older-schema restored DB would raise; Base.metadata.create_all(bind=engine) is invoked BEFORE this call at line 233 which mitigates missing-tables, however columns added since the backup would not be migrated. Consider explicit schema check / lightweight migration or document this limitation in README."},
+      {"endpoint": "services/backup_service.py::restore_encrypted_backup", "issue": "BACKUP_RESTORE_REJECTED is recorded via _record_restore_event which opens a SessionLocal against the current DB; that is safe pre-replacement, but if the exception is raised from _replace_local_data AFTER the DB file has already been swapped and rollback failed, the audit write could target a corrupted DB. Minor; wrap in try/except and log to stderr as fallback."},
+      {"endpoint": "pages/backup_restore.py", "issue": "st.session_state['encrypted_backup'] retains the encrypted bytes in the Streamlit session until the user navigates away. Bytes are already encrypted so this is not a secret, but consider clearing after successful download to avoid keeping ~backup-size in memory."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [
+    "Optional: raise scrypt N to 2**17 (or make configurable) for stronger passphrase KDF.",
+    "Guard _snapshot_database call for original DB when the DB file does not exist yet (first-time restore).",
+    "Fix rollback path in _replace_local_data: explicitly remove PHOTO_DIRECTORY before renaming photo_source into place; the current 'photos_replaced' branch is dead code and the intermediate failure mode leaks the original photos into staging/removed_photos.",
+    "Wrap post-restore audit write (_record_restore_event) in try/except so audit failure does not shadow a successful restore, and document that BACKUP_RESTORED is recorded into the restored DB.",
+    "Consider clearing st.session_state['encrypted_backup'] after the download button is used.",
+    "Minor: change 'header_end >= len(payload)' to '>' in _decrypt_archive for correctness."
+  ],
+  "critical_code_review_comments": [
+    "Encryption design is sound: AES-256-GCM, per-backup random salt+nonce, scrypt KDF, MAGIC+header bound as AAD so tampering with the header invalidates the tag.",
+    "Zip-slip / symlink / directory-entry defenses in _validate_archive_member are correct (parts==2, prefix 'photos/', symlink mode check, is_dir rejection).",
+    "Size caps (MAX_BACKUP_BYTES=2GiB, MAX_BACKUP_FILES=10000, header<=2KiB) mitigate decompression bombs.",
+    "Admin gating is double-enforced (sidebar + route branch) which is correct defense-in-depth.",
+    "Passphrase is only held on the stack; never persisted, never logged, never sent to audit details.",
+    "No external HTTP/API calls introduced; imports are all local libs.",
+    "Rollback logic partially works but has an intermediate failure window (see minor issues) that could leave PHOTO_DIRECTORY missing if the second Path.replace fails."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "static-review-pass", "frontend": "n/a"},
+  "seed_data_creation": "None (static review only, no packages installed, no backups created).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Runtime dependencies (cryptography, streamlit, sqlalchemy, pandas) are intentionally not installed. Do not run the app. If future work adds tests, mock cryptography-free paths for archive validation and use a tmp SQLite DB to exercise _validate_and_stage_archive / _replace_local_data rollback. Focus regression on: (a) intermediate photo-replacement failure leaves PHOTO_DIRECTORY intact; (b) audit table presence after cross-version restore; (c) first-time restore when no prior DB exists.",
+  "rca of the issue": "No blocking bug found. Notable design gap: _replace_local_data rollback is not fully atomic — between PHOTO_DIRECTORY.replace(...) (line 221) and photo_source.replace(PHOTO_DIRECTORY) (line 223) a crash would leave the photo directory missing, and the rollback's 'photos_replaced' guard is dead code because photos_replaced is only set True after both succeed. Reproduction (conceptual): raise an exception between lines 221 and 223 → except branch triggers → original_photos.replace(PHOTO_DIRECTORY) restores. This actually works, so behavior is acceptable, but the code path with 'photos_replaced' is misleading and should be simplified."
+}

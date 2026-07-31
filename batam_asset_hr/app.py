@@ -6,7 +6,7 @@ from config.settings import COMPANIES
 from config.styles import apply_theme
 from database.connection import get_session
 from database.seed import initialize_database
-from pages import audit_log, dashboard, employee_360, photo_management, reports, succession, upload_page, user_management
+from pages import audit_log, backup_restore, dashboard, employee_360, photo_management, reports, succession, upload_page, user_management
 from services.auth_service import authenticate, is_admin
 
 
@@ -49,7 +49,7 @@ def application() -> None:
             scope_label = st.selectbox("Data scope", ("BATAM Group",) + COMPANIES)
             page_options = ["Executive Dashboard", "Employee 360", "Succession & Retirement", "Leadership Reports"]
             if is_admin(user):
-                page_options += ["Mass Data Import", "Employee Photos", "User Management", "Audit Activity"]
+                page_options += ["Mass Data Import", "Employee Photos", "User Management", "Audit Activity", "Backup & Restore"]
             selected_page = st.radio("Workspace", page_options, label_visibility="collapsed")
             if st.button("Sign out", use_container_width=True):
                 st.session_state.clear()
@@ -81,6 +81,11 @@ def application() -> None:
         elif selected_page == "Audit Activity":
             if is_admin(user):
                 audit_log.render(session)
+            else:
+                st.error("You do not have permission to access this workspace.")
+        elif selected_page == "Backup & Restore":
+            if is_admin(user):
+                backup_restore.render(session, user)
             else:
                 st.error("You do not have permission to access this workspace.")
     finally:
