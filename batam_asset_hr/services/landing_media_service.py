@@ -53,7 +53,7 @@ def save_hero(session: Session, payload: bytes, actor: User) -> None:
         setting.setting_value = filename
     else:
         session.add(AppSetting(setting_key=HERO_SETTING_KEY, setting_value=filename))
-    record_event(session, "LANDING_HERO_SAVED", actor=actor, target_type="Landing Image")
+    record_event(session, "LANDING_HERO_SAVED", actor=actor, target_type="Landing Image", details={"format": extension})
     session.commit()
     if previous and previous != target:
         previous.unlink(missing_ok=True)

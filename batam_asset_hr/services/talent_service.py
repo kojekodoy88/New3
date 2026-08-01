@@ -33,7 +33,7 @@ def talent_snapshot(session: Session, company: str | None = None) -> pd.DataFram
             "Nine-box": assessment.nine_box_result if assessment else "Not assessed",
             "Readiness": readiness,
             "Talent pool": assessment.talent_pool_category if assessment else "—",
-            "Leadership avg": round(leadership_score, 2) if leadership_score else None,
+            "Leadership avg": round(leadership_score, 2) if leadership_score is not None else None,
             "Skill gaps": skill_gaps,
             "Ready now": "Yes" if ready_now else "No",
         })

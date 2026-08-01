@@ -66,3 +66,14 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 - Place a completed approved workbook into the Mass Data Import workflow.
 - Create Trusted User accounts for authorized HR viewers.
 - Create the first encrypted backup after import, verify it, retain its local verification report, and review its status in Verification History.
+
+## Feature Added — Workforce, Talent & Landing Enhancement (2026-08-01)
+- Expanded local HR data model and Excel template with Department, Business Unit, Date Join, retirement age/date (58-year policy), last promotion date, career event type, talent assessment, succession plan, competency category, and skill type.
+- Added five confirmed Medco Leadership Behavior records: Grow People Capabilities, Take Ownership, Foster Collaboration, Delivery Result, and Sustain Grow.
+- Added read-only Talent Mapping workspace with local 9-box plotting, skill-gap count, readiness, talent pool, and Ready Now indication.
+- Added Administrator-only Landing Appearance workspace for safe local hero-image upload, replacement, removal, and audit records. Trusted Users can view the configured landing image but cannot manage it.
+- Static review passed for imports, retirement calculations, role guards, local image storage, and syntax.
+
+## Next Tasks
+- Use the revised Excel template for the first group-wide data import.
+- Configure the landing image and then create/verify an encrypted backup that includes all operational HR data.

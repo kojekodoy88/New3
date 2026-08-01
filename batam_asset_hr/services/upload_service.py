@@ -86,6 +86,12 @@ def _boolean(value) -> bool:
     return str(value).strip().lower() in {"true", "1", "yes", "y"}
 
 
+def _integer(value, default: int) -> int:
+    if pd.isna(value) or value in (None, ""):
+        return default
+    return int(value)
+
+
 def _sheet_kind(sheet_name: str) -> str | None:
     return SHEET_ALIASES.get(sheet_name.strip().lower())
 
@@ -174,7 +180,7 @@ def _upsert_employee(session: Session, row) -> None:
         "education": _clean(row.get("education")),
         "email": _clean(row.get("email")),
         "date_join": _date(row.get("date_join")),
-        "retirement_age": int(row["retirement_age"]) if pd.notna(row.get("retirement_age")) else 58,
+        "retirement_age": _integer(row.get("retirement_age"), 58),
         "retirement_date": _date(row.get("retirement_date")),
         "last_promotion_date": _date(row.get("last_promotion_date")),
         "department": _clean(row.get("department")),
@@ -265,7 +271,7 @@ def _upsert_leadership_assessment(session: Session, row) -> None:
         record = LeadershipBehaviorAssessment(employee_id=employee.id, assessment_year=year, behavior_code=code, behavior_name=_clean(row["behavior_name"]))
         session.add(record)
     record.behavior_name = _clean(row["behavior_name"])
-    record.required_level = int(row.get("required_level", 1))
+    record.required_level = _integer(row.get("required_level"), 1)
     record.current_level = int(row["current_level"])
     record.behavior_score = float(row["behavior_score"]) if pd.notna(row.get("behavior_score")) else None
     record.assessor = _clean(row.get("assessor"))
