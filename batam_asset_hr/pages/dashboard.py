@@ -30,9 +30,9 @@ def _backup_indicator(session) -> None:
 
 def render(session, company: str | None, user) -> None:
     scope = company or "BATAM Group"
-    st.markdown('<div class="page-kicker">EXECUTIVE COMMAND CENTER</div>', unsafe_allow_html=True)
+    st.markdown('<div class="page-kicker">BATAM ASSET PEOPLE INTELLIGENCE PLATFORM</div>', unsafe_allow_html=True)
     st.markdown(f'<h1 class="page-title">People intelligence for {scope}</h1>', unsafe_allow_html=True)
-    st.markdown('<p class="page-subtitle">A local, protected view across MEB, ELB, and DEB.</p>', unsafe_allow_html=True)
+    st.markdown('<p class="page-subtitle">MEB · ELB · DEB | Secure Workforce, Talent & Succession Intelligence</p>', unsafe_allow_html=True)
     if is_admin(user):
         _backup_indicator(session)
     metrics = dashboard_metrics(session, company)

@@ -44,7 +44,7 @@ def login_screen() -> None:
 
 
 def _login_form() -> tuple[str, str, bool]:
-    st.markdown('<div class="login-shell"><span class="security-badge">LOCAL · OFFLINE · PROTECTED</span><h1 class="login-title">BATAM ASSET HR</h1><p class="login-note">Sign in to the group intelligence system for MEB, ELB, and DEB.</p></div>', unsafe_allow_html=True)
+    st.markdown('<div class="login-shell"><span class="security-badge">LOCAL · OFFLINE · PROTECTED</span><h1 class="login-title">BATAM ASSET<br>PEOPLE INTELLIGENCE<br>PLATFORM</h1><p class="login-note">MEB · ELB · DEB | Secure Workforce, Talent & Succession Intelligence</p></div>', unsafe_allow_html=True)
     with st.form("login_form"):
         email = st.text_input("Email address", placeholder="name@batam.local")
         password = st.text_input("Password", type="password")
@@ -62,7 +62,7 @@ def application() -> None:
             st.session_state.clear()
             st.rerun()
         with st.sidebar:
-            st.markdown('<div class="brand-lockup"><h1>BATAM<br>ASSET HR</h1><p>MEB · ELB · DEB</p></div>', unsafe_allow_html=True)
+            st.markdown('<div class="brand-lockup"><h1>BATAM ASSET<br>PEOPLE INTELLIGENCE<br>PLATFORM</h1><p>MEB · ELB · DEB</p></div>', unsafe_allow_html=True)
             st.caption(f"Signed in as {user.full_name}")
             scope_label = st.selectbox("Data scope", ("BATAM Group",) + COMPANIES)
             page_options = ["Executive Dashboard", "Employee 360", "Talent Mapping", "Succession & Retirement", "Leadership Reports"]

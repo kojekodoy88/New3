@@ -77,3 +77,7 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 ## Next Tasks
 - Use the revised Excel template for the first group-wide data import.
 - Configure the landing image and then create/verify an encrypted backup that includes all operational HR data.
+
+## Feature Added — Product Branding (2026-08-01)
+- Updated the landing login screen, Administrator navigation, and Executive Dashboard with the primary brand: BATAM ASSET PEOPLE INTELLIGENCE PLATFORM.
+- Added the approved MEB · ELB · DEB secure workforce, talent, and succession tagline while preserving the white, bright-blue, and orange local visual system.
