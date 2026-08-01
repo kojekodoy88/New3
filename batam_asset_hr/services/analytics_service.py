@@ -18,9 +18,11 @@ def age_on(birth_date: date | None, today: date | None = None) -> int | None:
 
 
 def retirement_date(employee: Employee) -> date | None:
+    if employee.retirement_date:
+        return employee.retirement_date
     if not employee.birth_date:
         return None
-    target_year = employee.birth_date.year + RETIREMENT_AGE
+    target_year = employee.birth_date.year + (employee.retirement_age or RETIREMENT_AGE)
     try:
         return employee.birth_date.replace(year=target_year)
     except ValueError:

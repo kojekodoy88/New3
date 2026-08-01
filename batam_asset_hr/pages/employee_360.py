@@ -29,14 +29,14 @@ def render(session, company: str | None) -> None:
             st.caption("Employee profile")
             st.write(selected.current_position or "Position not recorded")
     summary = [
-        {"Employee ID": selected.employee_code, "Company": selected.company, "Position": selected.current_position or "—", "Grade": selected.current_grade or "—", "Age": age_on(selected.birth_date) or "—", "Retirement countdown": f"{days_to_retirement(selected):,} days" if days_to_retirement(selected) is not None else "—"},
+        {"Employee ID": selected.employee_code, "Company": selected.company, "Department": selected.department or "—", "Position": selected.current_position or "—", "Grade": selected.current_grade or "—", "Date join": selected.date_join or "—", "Last promotion": selected.last_promotion_date or "—", "Retirement date": selected.retirement_date or "—", "Age": age_on(selected.birth_date) or "—", "Retirement countdown": f"{days_to_retirement(selected):,} days" if days_to_retirement(selected) is not None else "—"},
     ]
     st.dataframe(pd.DataFrame(summary), use_container_width=True, hide_index=True)
     career, competency = st.columns(2, gap="large")
     with career:
         st.subheader("Career history")
-        records = [{"Position": item.position, "Grade": item.grade, "Department": item.department, "Start": item.start_date, "End": item.end_date} for item in selected.career_history]
-        st.dataframe(pd.DataFrame(records) if records else pd.DataFrame(columns=["Position", "Grade", "Department", "Start", "End"]), use_container_width=True, hide_index=True)
+        records = [{"Event": item.career_event_type or "—", "Position": item.position, "Grade": item.grade, "Department": item.department, "Effective date": item.start_date, "End": item.end_date} for item in selected.career_history]
+        st.dataframe(pd.DataFrame(records) if records else pd.DataFrame(columns=["Event", "Position", "Grade", "Department", "Effective date", "End"]), use_container_width=True, hide_index=True)
     with competency:
         st.subheader("Competency matrix")
         records = [{"Competency": item.competency_name, "Current": item.current_level, "Required": item.required_level, "Certification": item.certification or "—"} for item in selected.competencies]
@@ -44,3 +44,6 @@ def render(session, company: str | None) -> None:
     st.subheader("Performance appraisals")
     records = [{"Year": item.appraisal_year, "Score": item.score, "Rating": item.rating or "—"} for item in sorted(selected.appraisals, key=lambda record: record.appraisal_year, reverse=True)]
     st.dataframe(pd.DataFrame(records) if records else pd.DataFrame(columns=["Year", "Score", "Rating"]), use_container_width=True, hide_index=True)
+    st.subheader("Medco Leadership Behavior")
+    records = [{"Year": item.assessment_year, "Behavior": item.behavior_name, "Current": item.current_level, "Required": item.required_level, "Score": item.behavior_score or "—", "Development action": item.development_action or "—"} for item in sorted(selected.leadership_assessments, key=lambda item: (item.assessment_year, item.behavior_code), reverse=True)]
+    st.dataframe(pd.DataFrame(records) if records else pd.DataFrame(columns=["Year", "Behavior", "Current", "Required", "Score", "Development action"]), use_container_width=True, hide_index=True)

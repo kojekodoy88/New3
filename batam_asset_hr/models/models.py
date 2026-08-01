@@ -43,6 +43,19 @@ class AuditLog(Base):
     details: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class AppSetting(Base):
+    __tablename__ = "app_settings"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    setting_key: Mapped[str] = mapped_column(String(120), unique=True, index=True, nullable=False)
+    setting_value: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+
 class Employee(Base):
     __tablename__ = "employees"
 
@@ -56,6 +69,13 @@ class Employee(Base):
     education: Mapped[str | None] = mapped_column(String(120), nullable=True)
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     photo_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    date_join: Mapped[date | None] = mapped_column(Date, nullable=True)
+    retirement_age: Mapped[int] = mapped_column(Integer, nullable=False, default=58)
+    retirement_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    last_promotion_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    department: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    business_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    manager_employee_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
     current_position: Mapped[str | None] = mapped_column(String(160), nullable=True)
     current_grade: Mapped[str | None] = mapped_column(String(30), nullable=True)
     critical_position: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -74,6 +94,14 @@ class Employee(Base):
         back_populates="employee",
         cascade="all, delete-orphan",
     )
+    talent_assessments: Mapped[list[TalentAssessment]] = relationship(
+        back_populates="employee",
+        cascade="all, delete-orphan",
+    )
+    leadership_assessments: Mapped[list[LeadershipBehaviorAssessment]] = relationship(
+        back_populates="employee",
+        cascade="all, delete-orphan",
+    )
 
 
 class CareerHistory(Base):
@@ -81,6 +109,7 @@ class CareerHistory(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    career_event_type: Mapped[str | None] = mapped_column(String(60), nullable=True)
     position: Mapped[str] = mapped_column(String(160), nullable=False)
     grade: Mapped[str | None] = mapped_column(String(30), nullable=True)
     department: Mapped[str | None] = mapped_column(String(160), nullable=True)
@@ -106,9 +135,64 @@ class CompetencyRecord(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
     competency_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    competency_category: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    skill_type: Mapped[str | None] = mapped_column(String(40), nullable=True)
     required_level: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     current_level: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    assessment_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     certification: Mapped[str | None] = mapped_column(String(160), nullable=True)
     expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     employee: Mapped[Employee] = relationship(back_populates="competencies")
+
+
+class TalentAssessment(Base):
+    __tablename__ = "talent_assessments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    assessment_year: Mapped[int] = mapped_column(Integer, nullable=False)
+    potential_score: Mapped[float] = mapped_column(Float, nullable=False)
+    potential_category: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    readiness_level: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    talent_pool_category: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    career_aspiration: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    mobility_preference: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    retention_risk: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    nine_box_result: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    comments: Mapped[str | None] = mapped_column(Text, nullable=True)
+    employee: Mapped[Employee] = relationship(back_populates="talent_assessments")
+
+
+class LeadershipBehaviorAssessment(Base):
+    __tablename__ = "leadership_behavior_assessments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    assessment_year: Mapped[int] = mapped_column(Integer, nullable=False)
+    behavior_code: Mapped[str] = mapped_column(String(40), nullable=False)
+    behavior_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    required_level: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    current_level: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    behavior_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    assessor: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    assessment_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    development_action: Mapped[str | None] = mapped_column(Text, nullable=True)
+    employee: Mapped[Employee] = relationship(back_populates="leadership_assessments")
+
+
+class SuccessionPlan(Base):
+    __tablename__ = "succession_plans"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    position_code: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    company: Mapped[str] = mapped_column(String(10), index=True, nullable=False)
+    critical_position: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    incumbent_employee_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    successor_employee_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    successor_rank: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    successor_readiness: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    successor_gap: Mapped[str | None] = mapped_column(Text, nullable=True)
+    development_action: Mapped[str | None] = mapped_column(Text, nullable=True)
+    target_ready_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    succession_status: Mapped[str | None] = mapped_column(String(80), nullable=True)

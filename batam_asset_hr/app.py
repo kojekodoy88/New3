@@ -6,8 +6,9 @@ from config.settings import COMPANIES
 from config.styles import apply_theme
 from database.connection import get_session
 from database.seed import initialize_database
-from pages import audit_log, backup_restore, dashboard, employee_360, photo_management, reports, succession, upload_page, user_management
+from pages import audit_log, backup_restore, dashboard, employee_360, landing_appearance, photo_management, reports, succession, talent_mapping, upload_page, user_management
 from services.auth_service import authenticate, is_admin
+from services.landing_media_service import hero_file
 
 
 st.set_page_config(page_title="BATAM ASSET HR", page_icon="◈", layout="wide", initial_sidebar_state="expanded")
@@ -16,11 +17,19 @@ initialize_database()
 
 
 def login_screen() -> None:
-    st.markdown('<div class="login-shell"><span class="security-badge">LOCAL · OFFLINE · PROTECTED</span><h1 class="login-title">BATAM ASSET HR</h1><p class="login-note">Sign in to the group intelligence system for MEB, ELB, and DEB.</p></div>', unsafe_allow_html=True)
-    with st.form("login_form"):
-        email = st.text_input("Email address", placeholder="name@batam.local")
-        password = st.text_input("Password", type="password")
-        submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
+    session = get_session()
+    try:
+        landing_hero = hero_file(session)
+    finally:
+        session.close()
+    if landing_hero:
+        image_column, login_column = st.columns((1.2, 1), gap="large")
+        with image_column:
+            st.image(str(landing_hero), caption="BATAM ASSET HR · MEB · ELB · DEB", use_container_width=True)
+        with login_column:
+            email, password, submitted = _login_form()
+    else:
+        email, password, submitted = _login_form()
     if submitted:
         session = get_session()
         try:
@@ -32,6 +41,15 @@ def login_screen() -> None:
                 st.rerun()
         finally:
             session.close()
+
+
+def _login_form() -> tuple[str, str, bool]:
+    st.markdown('<div class="login-shell"><span class="security-badge">LOCAL · OFFLINE · PROTECTED</span><h1 class="login-title">BATAM ASSET HR</h1><p class="login-note">Sign in to the group intelligence system for MEB, ELB, and DEB.</p></div>', unsafe_allow_html=True)
+    with st.form("login_form"):
+        email = st.text_input("Email address", placeholder="name@batam.local")
+        password = st.text_input("Password", type="password")
+        submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
+    return email, password, submitted
 
 
 def application() -> None:
@@ -47,9 +65,9 @@ def application() -> None:
             st.markdown('<div class="brand-lockup"><h1>BATAM<br>ASSET HR</h1><p>MEB · ELB · DEB</p></div>', unsafe_allow_html=True)
             st.caption(f"Signed in as {user.full_name}")
             scope_label = st.selectbox("Data scope", ("BATAM Group",) + COMPANIES)
-            page_options = ["Executive Dashboard", "Employee 360", "Succession & Retirement", "Leadership Reports"]
+            page_options = ["Executive Dashboard", "Employee 360", "Talent Mapping", "Succession & Retirement", "Leadership Reports"]
             if is_admin(user):
-                page_options += ["Mass Data Import", "Employee Photos", "User Management", "Audit Activity", "Backup & Restore"]
+                page_options += ["Mass Data Import", "Employee Photos", "Landing Appearance", "User Management", "Audit Activity", "Backup & Restore"]
             selected_page = st.radio("Workspace", page_options, label_visibility="collapsed")
             if st.button("Sign out", use_container_width=True):
                 st.session_state.clear()
@@ -59,6 +77,8 @@ def application() -> None:
             dashboard.render(session, company, user)
         elif selected_page == "Employee 360":
             employee_360.render(session, company)
+        elif selected_page == "Talent Mapping":
+            talent_mapping.render(session, company)
         elif selected_page == "Succession & Retirement":
             succession.render(session, company)
         elif selected_page == "Leadership Reports":
@@ -71,6 +91,11 @@ def application() -> None:
         elif selected_page == "Employee Photos":
             if is_admin(user):
                 photo_management.render(session, user)
+            else:
+                st.error("You do not have permission to access this workspace.")
+        elif selected_page == "Landing Appearance":
+            if is_admin(user):
+                landing_appearance.render(session, user)
             else:
                 st.error("You do not have permission to access this workspace.")
         elif selected_page == "User Management":
