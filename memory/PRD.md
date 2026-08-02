@@ -81,3 +81,14 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 ## Feature Added — Product Branding (2026-08-01)
 - Updated the landing login screen, Administrator navigation, and Executive Dashboard with the primary brand: BATAM ASSET PEOPLE INTELLIGENCE PLATFORM.
 - Added the approved MEB · ELB · DEB secure workforce, talent, and succession tagline while preserving the white, bright-blue, and orange local visual system.
+
+## Feature Added — Professional Platform Rework (2026-08-02)
+- Added three local roles: Administrator, HR Editor for controlled employee entry/import, and read-only Trusted User.
+- Expanded employee data model and workbook template for birth place, join/promotion/retirement dates, organisation hierarchy, talent, competency, succession, discipline, certifications, and training.
+- Added single-record Employee Data entry, talent mapping with local 9-box/Ready Now logic, and local report downloads in PDF, Word, PowerPoint, and Excel.
+- Added Administrator-controlled global White/Dark theme and local landing-image management for BATAM ASSET PEOPLE INTELLIGENCE PLATFORM.
+- Verified PDF and Word export visually from the actual export service; static reviews passed for access control, offline-only behavior, imports, themes, and report paths.
+
+## Next Tasks
+- Start with a fresh workbook download, then import the new empty HR data structure.
+- Create Administrator, HR Editor, and Trusted User accounts with the intended access scope.

@@ -194,6 +194,7 @@ def _upsert_employee(session: Session, row) -> None:
     if company not in COMPANIES:
         raise ValueError(f"Company '{company}' is invalid. Use MEB, ELB, or DEB.")
     code = _clean(row["employee_code"])
+    potential_score = row.get("potential_score")
     employee = session.scalar(select(Employee).where(Employee.employee_code == code))
     values = {
         "company": company,
@@ -216,7 +217,7 @@ def _upsert_employee(session: Session, row) -> None:
         "current_position": _clean(row.get("current_position")),
         "current_grade": _clean(row.get("current_grade")),
         "critical_position": _boolean(row.get("critical_position")),
-        "potential_score": float(row["potential_score"]) if pd.notna(row.get("potential_score")) else None,
+        "potential_score": float(potential_score) if pd.notna(potential_score) else None,
         "updated_at": datetime.utcnow(),
     }
     if employee:

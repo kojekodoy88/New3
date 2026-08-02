@@ -12,7 +12,7 @@ def render(session, actor) -> None:
     mode = st.selectbox("Mode tampilan global", ("LIGHT", "DARK"), index=0 if theme_mode(session) == "LIGHT" else 1, format_func=lambda value: "White Mode" if value == "LIGHT" else "Dark Mode")
     if st.button("Simpan mode tampilan", type="primary", key="save-global-theme"):
         save_theme_mode(session, mode, actor)
-        st.success("Mode tampilan global telah disimpan. Muat ulang aplikasi untuk menerapkannya pada seluruh halaman.")
+        st.rerun()
     current_hero = hero_file(session)
     preview, controls = st.columns((1, 1), gap="large")
     with preview:
