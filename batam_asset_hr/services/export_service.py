@@ -23,7 +23,7 @@ def workforce_frame(session: Session, company: str | None = None) -> pd.DataFram
         query = query.where(Employee.company == company)
     rows = []
     for employee in session.scalars(query.order_by(Employee.company, Employee.full_name)):
-        rows.append({"No Karyawan": employee.employee_code, "Perusahaan": employee.company, "Nama lengkap": employee.full_name, "Tanggal lahir": employee.birth_date, "Tempat lahir": employee.birth_place, "Usia": age_on(employee.birth_date), "Date join": employee.date_join, "Tanggal pensiun": retirement_date(employee), "Posisi": employee.current_position, "Section": employee.section, "Departemen": employee.department, "Divisi": employee.division, "Atasan": employee.manager_employee_code, "Grading": employee.current_grade})
+        rows.append({"Employee No.": employee.employee_code, "Company": employee.company, "Full name": employee.full_name, "Date of birth": employee.birth_date, "Place of birth": employee.birth_place, "Age": age_on(employee.birth_date), "Join date": employee.date_join, "Retirement date": retirement_date(employee), "Position": employee.current_position, "Section": employee.section, "Department": employee.department, "Division": employee.division, "Manager": employee.manager_employee_code, "Grade": employee.current_grade})
     return pd.DataFrame(rows)
 
 

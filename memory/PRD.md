@@ -92,3 +92,8 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 ## Next Tasks
 - Start with a fresh workbook download, then import the new empty HR data structure.
 - Create Administrator, HR Editor, and Trusted User accounts with the intended access scope.
+
+## Feature Added — Full English Interface (2026-08-02)
+- Translated login, post-login navigation, Employee Data, Landing Appearance, Talent Mapping, and Report Export Center user-facing text into professional English.
+- Updated workforce report headers so the on-screen preview plus PDF, Word, PowerPoint, and Excel outputs use English labels.
+- Verified all primary page modules are English; corrected the report-export data labels identified during review.
