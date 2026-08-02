@@ -6,8 +6,8 @@ from config.settings import COMPANIES
 from config.styles import apply_theme
 from database.connection import get_session
 from database.seed import initialize_database
-from pages import audit_log, backup_restore, dashboard, employee_360, landing_appearance, photo_management, reports, succession, talent_mapping, upload_page, user_management
-from services.auth_service import authenticate, is_admin
+from pages import audit_log, backup_restore, dashboard, employee_360, employee_management, export_center, landing_appearance, photo_management, reports, succession, talent_mapping, upload_page, user_management
+from services.auth_service import authenticate, can_edit_hr_data, is_admin
 from services.landing_media_service import hero_file
 
 
@@ -65,9 +65,11 @@ def application() -> None:
             st.markdown('<div class="brand-lockup"><h1>BATAM ASSET<br>PEOPLE INTELLIGENCE<br>PLATFORM</h1><p>MEB · ELB · DEB</p></div>', unsafe_allow_html=True)
             st.caption(f"Signed in as {user.full_name}")
             scope_label = st.selectbox("Data scope", ("BATAM Group",) + COMPANIES)
-            page_options = ["Executive Dashboard", "Employee 360", "Talent Mapping", "Succession & Retirement", "Leadership Reports"]
+            page_options = ["Executive Dashboard", "Employee 360", "Talent Mapping", "Succession & Retirement", "Leadership Reports", "Report Export Center"]
+            if can_edit_hr_data(user):
+                page_options += ["Employee Data", "Mass Data Import"]
             if is_admin(user):
-                page_options += ["Mass Data Import", "Employee Photos", "Landing Appearance", "User Management", "Audit Activity", "Backup & Restore"]
+                page_options += ["Employee Photos", "Landing Appearance", "User Management", "Audit Activity", "Backup & Restore"]
             selected_page = st.radio("Workspace", page_options, label_visibility="collapsed")
             if st.button("Sign out", use_container_width=True):
                 st.session_state.clear()
@@ -83,8 +85,15 @@ def application() -> None:
             succession.render(session, company)
         elif selected_page == "Leadership Reports":
             reports.render(session, company, user)
+        elif selected_page == "Report Export Center":
+            export_center.render(session, company, user)
+        elif selected_page == "Employee Data":
+            if can_edit_hr_data(user):
+                employee_management.render(session, user)
+            else:
+                st.error("You do not have permission to access this workspace.")
         elif selected_page == "Mass Data Import":
-            if is_admin(user):
+            if can_edit_hr_data(user):
                 upload_page.render(session, user)
             else:
                 st.error("You do not have permission to access this workspace.")

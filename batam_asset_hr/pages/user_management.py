@@ -18,7 +18,15 @@ def render(session, actor) -> None:
             full_name = st.text_input("Full name")
             email = st.text_input("Email address")
             password = st.text_input("Temporary password", type="password")
-            role = st.selectbox("Access role", ROLES, format_func=lambda value: "Administrator" if value == "ADMIN" else "Trusted User")
+            role = st.selectbox(
+                "Access role",
+                ROLES,
+                format_func=lambda value: {
+                    "ADMIN": "Administrator",
+                    "HR_EDITOR": "HR Editor",
+                    "TRUSTED_USER": "Trusted User",
+                }[value],
+            )
             submitted = st.form_submit_button("Create user", type="primary")
         if submitted:
             try:
@@ -27,6 +35,6 @@ def render(session, actor) -> None:
             except ValueError as error:
                 st.error(str(error))
     users = list(session.scalars(select(User).order_by(User.full_name)))
-    display = pd.DataFrame([{"Name": user.full_name, "Email": user.email, "Role": "Administrator" if user.role == "ADMIN" else "Trusted User", "Status": "Active" if user.is_active else "Disabled", "Created": user.created_at.date()} for user in users])
+    display = pd.DataFrame([{"Name": user.full_name, "Email": user.email, "Role": {"ADMIN": "Administrator", "HR_EDITOR": "HR Editor", "TRUSTED_USER": "Trusted User"}[user.role], "Status": "Active" if user.is_active else "Disabled", "Created": user.created_at.date()} for user in users])
     st.subheader("Local accounts")
     st.dataframe(display, use_container_width=True, hide_index=True)

@@ -64,6 +64,7 @@ class Employee(Base):
     company: Mapped[str] = mapped_column(String(10), index=True, nullable=False)
     full_name: Mapped[str] = mapped_column(String(180), nullable=False)
     birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    birth_place: Mapped[str | None] = mapped_column(String(160), nullable=True)
     gender: Mapped[str | None] = mapped_column(String(20), nullable=True)
     employment_status: Mapped[str | None] = mapped_column(String(60), nullable=True)
     education: Mapped[str | None] = mapped_column(String(120), nullable=True)
@@ -74,6 +75,8 @@ class Employee(Base):
     retirement_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     last_promotion_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     department: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    section: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    division: Mapped[str | None] = mapped_column(String(160), nullable=True)
     business_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
     manager_employee_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
     current_position: Mapped[str | None] = mapped_column(String(160), nullable=True)
@@ -102,6 +105,9 @@ class Employee(Base):
         back_populates="employee",
         cascade="all, delete-orphan",
     )
+    disciplinary_actions: Mapped[list[DisciplinaryAction]] = relationship(back_populates="employee", cascade="all, delete-orphan")
+    certifications: Mapped[list[CertificationRecord]] = relationship(back_populates="employee", cascade="all, delete-orphan")
+    training_records: Mapped[list[TrainingRecord]] = relationship(back_populates="employee", cascade="all, delete-orphan")
 
 
 class CareerHistory(Base):
@@ -196,3 +202,43 @@ class SuccessionPlan(Base):
     development_action: Mapped[str | None] = mapped_column(Text, nullable=True)
     target_ready_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     succession_status: Mapped[str | None] = mapped_column(String(80), nullable=True)
+
+
+class DisciplinaryAction(Base):
+    __tablename__ = "disciplinary_actions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    action_date: Mapped[date] = mapped_column(Date, nullable=False)
+    action_category: Mapped[str] = mapped_column(String(120), nullable=False)
+    status: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    employee: Mapped[Employee] = relationship(back_populates="disciplinary_actions")
+
+
+class CertificationRecord(Base):
+    __tablename__ = "certification_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    certification_name: Mapped[str] = mapped_column(String(180), nullable=False)
+    issuer: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    certificate_number: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    issue_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    expiry_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    status: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    employee: Mapped[Employee] = relationship(back_populates="certifications")
+
+
+class TrainingRecord(Base):
+    __tablename__ = "training_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("employees.id"), index=True)
+    program_name: Mapped[str] = mapped_column(String(180), nullable=False)
+    provider: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    completion_status: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    linked_competency: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    employee: Mapped[Employee] = relationship(back_populates="training_records")

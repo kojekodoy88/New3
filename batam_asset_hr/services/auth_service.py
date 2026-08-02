@@ -93,3 +93,7 @@ def create_user(session: Session, full_name: str, email: str, password: str, rol
 
 def is_admin(user: User | None) -> bool:
     return bool(user and user.role == "ADMIN")
+
+
+def can_edit_hr_data(user: User | None) -> bool:
+    return bool(user and user.role in {"ADMIN", "HR_EDITOR"})

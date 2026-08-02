@@ -41,7 +41,7 @@ REQUIRED_COLUMNS = {
 def template_workbook() -> bytes:
     sheets = {
         "basic_employee_data": pd.DataFrame(
-            [{"employee_code": "MEB-001", "company": "MEB", "full_name": "Example Employee", "birth_date": "1985-05-16", "date_join": "2010-06-01", "retirement_age": 58, "retirement_date": "2043-05-16", "last_promotion_date": "2022-01-01", "gender": "Female", "employment_status": "Permanent", "education": "Bachelor", "email": "employee@local", "business_unit": "Operations", "department": "Operations Excellence", "manager_employee_code": "MEB-010", "current_position": "Operations Lead", "current_grade": "G8", "critical_position": "TRUE", "potential_score": 4.0}]
+            [{"employee_code": "MEB-001", "company": "MEB", "full_name": "Example Employee", "birth_date": "1985-05-16", "birth_place": "Batam", "date_join": "2010-06-01", "retirement_age": 58, "retirement_date": "2043-05-16", "last_promotion_date": "2022-01-01", "gender": "Female", "employment_status": "Permanent", "education": "Bachelor", "email": "employee@local", "business_unit": "Operations", "division": "Asset Management", "department": "Operations Excellence", "section": "Planning", "manager_employee_code": "MEB-010", "current_position": "Operations Lead", "current_grade": "G8", "critical_position": "TRUE", "potential_score": 4.0}]
         ),
         "career_history": pd.DataFrame(
             [{"employee_code": "MEB-001", "career_event_type": "PROMOTION", "position": "Operations Lead", "grade": "G8", "department": "Operations Excellence", "effective_date": "2022-01-01", "end_date": ""}]
@@ -175,6 +175,7 @@ def _upsert_employee(session: Session, row) -> None:
         "company": company,
         "full_name": _clean(row["full_name"]),
         "birth_date": _date(row.get("birth_date")),
+        "birth_place": _clean(row.get("birth_place")),
         "gender": _clean(row.get("gender")),
         "employment_status": _clean(row.get("employment_status")),
         "education": _clean(row.get("education")),
@@ -184,6 +185,8 @@ def _upsert_employee(session: Session, row) -> None:
         "retirement_date": _date(row.get("retirement_date")),
         "last_promotion_date": _date(row.get("last_promotion_date")),
         "department": _clean(row.get("department")),
+        "division": _clean(row.get("division")),
+        "section": _clean(row.get("section")),
         "business_unit": _clean(row.get("business_unit")),
         "manager_employee_code": _clean(row.get("manager_employee_code")),
         "current_position": _clean(row.get("current_position")),
