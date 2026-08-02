@@ -11,7 +11,7 @@ def render(session, company: str | None, actor) -> None:
     st.markdown('<h1 class="page-title">Report export center</h1>', unsafe_allow_html=True)
     frame = workforce_frame(session, company)
     if frame.empty:
-        st.info("Impor atau masukkan data pegawai terlebih dahulu untuk membuat laporan.")
+        st.info("Import or enter employee records before creating reports.")
         return
     title = f"Workforce Report · {company or 'BATAM Group'}"
     st.dataframe(frame, use_container_width=True, hide_index=True)

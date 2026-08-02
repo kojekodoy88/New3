@@ -12,7 +12,7 @@ def render(session, company: str | None) -> None:
     st.markdown('<p class="page-subtitle">9-box positioning combines latest performance, potential, readiness, leadership behavior, and competency gaps.</p>', unsafe_allow_html=True)
     talent = talent_snapshot(session, company)
     if talent.empty:
-        st.info("Impor Talent Assessment, Performance Appraisal, dan Medco Leadership Behavior untuk membangun talent map.")
+        st.info("Import Talent Assessment, Performance Appraisal, and Medco Leadership Behavior records to build the talent map.")
         return
     ready_now = talent[talent["Ready now"] == "Yes"]
     first, second, third = st.columns(3)

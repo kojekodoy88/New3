@@ -13,37 +13,37 @@ from services.audit_service import record_event
 def render(session, actor) -> None:
     st.markdown('<div class="page-kicker">CONTROLLED HR DATA ENTRY</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="page-title">Employee data management</h1>', unsafe_allow_html=True)
-    st.markdown('<p class="page-subtitle">Tambah atau perbarui data dasar pegawai secara satu per satu. Riwayat, kompetensi, dan talent tetap diimpor melalui workbook terstruktur.</p>', unsafe_allow_html=True)
+    st.markdown('<p class="page-subtitle">Create or update core employee data one record at a time. Career, competency, and talent history can be imported through the structured workbook.</p>', unsafe_allow_html=True)
     employees = list(session.scalars(select(Employee).order_by(Employee.full_name)))
     options = [None] + employees
-    selected = st.selectbox("Pilih pegawai untuk diperbarui atau buat data baru", options, format_func=lambda item: "Buat pegawai baru" if item is None else f"{item.employee_code} · {item.full_name}")
+    selected = st.selectbox("Select an employee to update or create a new record", options, format_func=lambda item: "Create new employee" if item is None else f"{item.employee_code} · {item.full_name}")
     with st.form("employee_management_form"):
         left, right = st.columns(2)
         with left:
-            employee_code = st.text_input("No Karyawan", value=selected.employee_code if selected else "")
-            company = st.selectbox("Perusahaan", COMPANIES, index=COMPANIES.index(selected.company) if selected else 0)
-            full_name = st.text_input("Nama lengkap", value=selected.full_name if selected else "")
-            birth_place = st.text_input("Tempat lahir", value=selected.birth_place or "" if selected else "")
-            birth_date = st.date_input("Tanggal lahir", value=selected.birth_date if selected and selected.birth_date else date(1990, 1, 1))
-            date_join = st.date_input("Date join", value=selected.date_join if selected and selected.date_join else date.today())
-            retirement_age = st.number_input("Usia pensiun", min_value=50, max_value=70, value=selected.retirement_age if selected else 58)
+            employee_code = st.text_input("Employee number", value=selected.employee_code if selected else "")
+            company = st.selectbox("Company", COMPANIES, index=COMPANIES.index(selected.company) if selected else 0)
+            full_name = st.text_input("Full name", value=selected.full_name if selected else "")
+            birth_place = st.text_input("Place of birth", value=selected.birth_place or "" if selected else "")
+            birth_date = st.date_input("Date of birth", value=selected.birth_date if selected and selected.birth_date else date(1990, 1, 1))
+            date_join = st.date_input("Join date", value=selected.date_join if selected and selected.date_join else date.today())
+            retirement_age = st.number_input("Retirement age", min_value=50, max_value=70, value=selected.retirement_age if selected else 58)
         with right:
             business_unit = st.text_input("Business unit", value=selected.business_unit or "" if selected else "")
-            division = st.text_input("Divisi", value=selected.division or "" if selected else "")
-            department = st.text_input("Departemen", value=selected.department or "" if selected else "")
+            division = st.text_input("Division", value=selected.division or "" if selected else "")
+            department = st.text_input("Department", value=selected.department or "" if selected else "")
             section = st.text_input("Section", value=selected.section or "" if selected else "")
-            position = st.text_input("Posisi", value=selected.current_position or "" if selected else "")
-            grade = st.text_input("Grading", value=selected.current_grade or "" if selected else "")
-            manager = st.text_input("No Karyawan atasan", value=selected.manager_employee_code or "" if selected else "")
-        saved = st.form_submit_button("Simpan data pegawai", type="primary", use_container_width=True)
+            position = st.text_input("Position", value=selected.current_position or "" if selected else "")
+            grade = st.text_input("Grade", value=selected.current_grade or "" if selected else "")
+            manager = st.text_input("Manager employee number", value=selected.manager_employee_code or "" if selected else "")
+        saved = st.form_submit_button("Save employee record", type="primary", use_container_width=True)
     if not saved:
         return
     if not employee_code.strip() or not full_name.strip():
-        st.error("No Karyawan dan Nama lengkap wajib diisi.")
+        st.error("Employee number and full name are required.")
         return
     employee = selected or session.scalar(select(Employee).where(Employee.employee_code == employee_code.strip()))
     if employee and selected is None and employee.employee_code != employee_code.strip():
-        st.error("No Karyawan sudah digunakan oleh pegawai lain.")
+        st.error("This employee number is already used by another employee.")
         return
     if not employee:
         employee = Employee(employee_code=employee_code.strip(), company=company, full_name=full_name.strip())
@@ -63,4 +63,4 @@ def render(session, actor) -> None:
     employee.manager_employee_code = manager.strip() or None
     record_event(session, "EMPLOYEE_SAVED", actor=actor, target_type="Employee", target_reference=employee.employee_code)
     session.commit()
-    st.success("Data pegawai berhasil disimpan secara lokal.")
+    st.success("Employee data was saved locally.")

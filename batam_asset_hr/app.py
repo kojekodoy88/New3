@@ -29,7 +29,7 @@ def login_screen() -> None:
     if landing_hero:
         image_column, login_column = st.columns((1.2, 1), gap="large")
         with image_column:
-            st.image(str(landing_hero), caption="BATAM ASSET HR · MEB · ELB · DEB", use_container_width=True)
+            st.image(str(landing_hero), caption="BATAM ASSET PEOPLE INTELLIGENCE PLATFORM · MEB · ELB · DEB", use_container_width=True)
         with login_column:
             email, password, submitted = _login_form()
     else:
