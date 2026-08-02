@@ -16,7 +16,7 @@ def render(session, actor) -> None:
         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         use_container_width=True,
     )
-    upload = st.file_uploader("Select an Excel workbook", type=["xlsx"], help="Approved sheets: basic_employee_data, career_history, performance_appraisals, competency_matrix, talent_assessment, medco_leadership_behavior, succession_plan.")
+    upload = st.file_uploader("Select an Excel workbook", type=["xlsx"], help="Approved sheets: basic_employee_data, career_history, performance_appraisals, competency_matrix, talent_assessment, medco_leadership_behavior, succession_plan, disciplinary_actions, certifications, training_records.")
     if not upload:
         return
     st.caption(f"Selected local file: {upload.name}")

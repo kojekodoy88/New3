@@ -1,0 +1,45 @@
+{
+  "summary": "Static code review of BATAM ASSET PEOPLE INTELLIGENCE PLATFORM rework (offline Streamlit + SQLite). All 7 requested verifications PASS. No modifications made.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "services/upload_service._upsert_employee", "issue": "row['potential_score'] uses bracket access on a column that is optional in REQUIRED_COLUMNS['basic']; if omitted from the sheet, KeyError bubbles up (wrapped as ValueError). Safer: bind ps=row.get('potential_score') then use it. Non-blocking."},
+      {"endpoint": "services/landing_media_service.save_hero", "issue": "image.verify() consumes the stream; code correctly re-opens BytesIO for format detection. However image.format can be None for some malformed PNGs -> AttributeError caught in except, mapped to ValueError - handled."},
+      {"endpoint": "pages/landing_appearance.render", "issue": "After save_theme_mode() the message asks user to reload manually; app.py applies theme at startup only. A st.rerun() after saving would refresh the app but the theme is set at page config which is idempotent per rerun - message is acceptable."},
+      {"endpoint": "config/styles.apply_theme", "issue": "CSS uses .replace() with sentinel tokens (THEME_INK/THEME_BACKGROUND/THEME_SURFACE/THEME_MUTED) instead of f-string, avoiding brace-escape issues from CSS { }. Sentinel names are unique enough not to collide with legitimate CSS. Safe."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "static_verification_checks": {
+    "1_theme_persisted_admin_only_read_at_startup": "PASS - services/landing_media_service defines THEME_SETTING_KEY='global_theme_mode', theme_mode(session) reads AppSetting and returns 'LIGHT'/'DARK' (fallback LIGHT). save_theme_mode() writes AppSetting and records GLOBAL_THEME_CHANGED audit event. app.py L16-20 calls apply_theme(theme_mode(session)) at every startup. pages/landing_appearance.py exposes the select + save button, reachable only through the admin-gated 'Landing Appearance' route in app.py (double-guarded: sidebar list only appended if is_admin AND route re-checks is_admin, L109-113).",
+    "2_hr_editor_scope_restricted": "PASS - app.py sidebar adds only 'Employee Data' and 'Mass Data Import' via can_edit_hr_data(user) (L73-74). Admin-only extras (Employee Photos, Landing Appearance, User Management, Audit Activity, Backup & Restore) are appended solely under is_admin(user) (L75-76). Each admin route re-checks is_admin at handler level (L104-128). HR_EDITOR cannot see nor reach admin configuration, backups, audits, or user management.",
+    "3_new_models_aliases_columns_templates_upserts_connected": "PASS - models.py declares DisciplinaryAction, CertificationRecord, TrainingRecord with FK employee_id + relationships on Employee (L108-110, L207-244). upload_service.SHEET_ALIASES maps 'disciplinary_actions'->'discipline', 'certifications'->'certifications', 'training_records'->'training'. REQUIRED_COLUMNS defines mandatory keys for all three. template_workbook() emits sheets 'disciplinary_actions','certifications','training_records' with example rows. import_workbook dispatch calls _upsert_disciplinary_action, _upsert_certification, _upsert_training_record (L166-174). All three upsert helpers exist and set fields correctly (L331-368). Totals dict tracks disciplinary_actions/certifications/training_records counts.",
+    "4_pdf_word_generator_no_outbound_calls_static_paths": "PASS - export_service.py imports only reportlab.platypus/lib, python-docx (docx.Document), python-pptx (pptx.Presentation, Inches), openpyxl via pandas ExcelWriter. grep across services/ shows no import of requests/urllib/httpx/http.client/socket/urlopen. All exports build in-memory BytesIO; SimpleDocTemplate writes to BytesIO, no filesystem paths. workforce_frame() only performs local SQLAlchemy SELECT.",
+    "5_css_theme_valid_python_no_brace_errors": "PASS - config/styles.apply_theme builds CSS as a plain triple-quoted string with sentinel tokens (THEME_INK, THEME_BACKGROUND, THEME_SURFACE, THEME_MUTED) and uses str.replace() for substitution. No f-string, so raw CSS braces (e.g. .stApp { ... }) require no escaping. ast.parse(config/styles.py) succeeds.",
+    "6_requirements_export_libraries_compatible": "PASS - requirements.txt pins streamlit>=1.42,<2, SQLAlchemy>=2.0, pandas>=2.2, openpyxl>=3.1, Pillow>=10, reportlab>=4.2,<6.0, python-docx>=1.1,<2.0, python-pptx>=1.0,<2.0. Range for reportlab was widened to <6 (previously <5) which is compatible with reportlab 4.x default install. All export libs are pure-Python or wheels available on PyPI.",
+    "7_all_code_parses": "PASS - ast.parse() succeeds for all 8 files_of_reference (config/styles.py, services/landing_media_service.py, pages/landing_appearance.py, models/models.py, services/upload_service.py, pages/employee_management.py, services/export_service.py, app.py). No SyntaxError anywhere."
+  },
+  "test_report_links": ["/app/test_reports/iteration_9.json"],
+  "action_items": [
+    "Optionally st.rerun() after save_theme_mode() so the new theme applies without a manual reload (currently a success message asks the user to reload).",
+    "Optionally harden _upsert_employee by binding row.get('potential_score') to a local var before float() to avoid a KeyError when the column is absent from an otherwise-valid basic sheet.",
+    "Confirm that reportlab 5.x/6.x range widening was intentional (requirements.txt now allows reportlab>=4.2,<6.0). reportlab 5+ tightens some Paragraph/Table APIs; current usage (Paragraph, Table, TableStyle, SimpleDocTemplate) is still stable."
+  ],
+  "critical_code_review_comments": [
+    "styles.py: sentinel-replace CSS strategy is clean and avoids f-string brace pitfalls. Consider using string.Template for slightly more explicit intent.",
+    "landing_media_service.hero_file: path containment check (candidate.parent != LANDING_MEDIA_DIRECTORY.resolve()) correctly prevents path traversal via crafted setting_value.",
+    "upload_service: SHEET_ALIASES + REQUIRED_COLUMNS + dispatch cover 10 workbook kinds (basic, career, appraisals, competencies, talent, leadership, succession, discipline, certifications, training). Aliases include both underscored and space-separated forms - good for HR-friendly workbooks.",
+    "employee_management.render: expressions like `selected.field or '' if selected else ''` are parsed as `(selected.field or '') if selected else ''` (works correctly), but explicit parentheses would improve readability.",
+    "export_service.workforce_frame: no pagination; large employee lists render entire frame in memory. Acceptable for offline single-tenant scale.",
+    "models.py: retirement_age default 58 on Employee matches HR policy; retirement_date is stored as separate Date so import can override the computed value.",
+    "app.py: theme is applied only once at module import (Streamlit reruns re-execute the module, so it will refresh on any interaction). Correct behaviour for global admin-controlled theme."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (7/7 static checks pass)", "frontend": "N/A (skipped per request)"},
+  "test_credentials": "Not applicable to static review; auth uses local bootstrap admin from BATAM_BOOTSTRAP_EMAIL/BATAM_BOOTSTRAP_PASSWORD env vars.",
+  "seed_data_creation": "None (static review only).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Runtime deps for Streamlit/SQLAlchemy app are not installed in this env. When runnable, exercise: (a) admin toggles theme LIGHT<->DARK via Landing Appearance and confirm AppSetting row updated + apply_theme picks it up on next rerun; (b) HR_EDITOR sidebar shows only base 6 pages + Employee Data + Mass Data Import (no Landing/Users/Audit/Backup); (c) upload a workbook that exercises disciplinary_actions/certifications/training_records sheets and confirm totals in MASS_IMPORT_COMPLETED audit details; (d) confirm all four export formats generate offline (no network); (e) confirm reportlab within [4.2, 6.0) resolves at install time.",
+  "rca of the issue": "N/A - no defects reproduced; static review confirmed all 7 requested verifications."
+}

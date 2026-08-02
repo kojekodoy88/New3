@@ -2,13 +2,17 @@
 
 import streamlit as st
 
-from services.landing_media_service import hero_file, remove_hero, save_hero
+from services.landing_media_service import hero_file, remove_hero, save_hero, save_theme_mode, theme_mode
 
 
 def render(session, actor) -> None:
     st.markdown('<div class="page-kicker">LOCAL BRAND PRESENTATION</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="page-title">Landing appearance</h1>', unsafe_allow_html=True)
     st.markdown('<p class="page-subtitle">Kelola foto utama pada layar masuk aplikasi. Gambar tetap tersimpan secara lokal dan hanya Administrator yang dapat mengubahnya.</p>', unsafe_allow_html=True)
+    mode = st.selectbox("Mode tampilan global", ("LIGHT", "DARK"), index=0 if theme_mode(session) == "LIGHT" else 1, format_func=lambda value: "White Mode" if value == "LIGHT" else "Dark Mode")
+    if st.button("Simpan mode tampilan", type="primary", key="save-global-theme"):
+        save_theme_mode(session, mode, actor)
+        st.success("Mode tampilan global telah disimpan. Muat ulang aplikasi untuk menerapkannya pada seluruh halaman.")
     current_hero = hero_file(session)
     preview, controls = st.columns((1, 1), gap="large")
     with preview:

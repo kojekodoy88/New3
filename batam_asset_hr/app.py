@@ -8,12 +8,16 @@ from database.connection import get_session
 from database.seed import initialize_database
 from pages import audit_log, backup_restore, dashboard, employee_360, employee_management, export_center, landing_appearance, photo_management, reports, succession, talent_mapping, upload_page, user_management
 from services.auth_service import authenticate, can_edit_hr_data, is_admin
-from services.landing_media_service import hero_file
+from services.landing_media_service import hero_file, theme_mode
 
 
 st.set_page_config(page_title="BATAM ASSET HR", page_icon="◈", layout="wide", initial_sidebar_state="expanded")
-apply_theme()
 initialize_database()
+_theme_session = get_session()
+try:
+    apply_theme(theme_mode(_theme_session))
+finally:
+    _theme_session.close()
 
 
 def login_screen() -> None:

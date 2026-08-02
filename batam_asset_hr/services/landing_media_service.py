@@ -14,6 +14,24 @@ from services.audit_service import record_event
 
 
 HERO_SETTING_KEY = "landing_hero_filename"
+THEME_SETTING_KEY = "global_theme_mode"
+
+
+def theme_mode(session: Session) -> str:
+    setting = session.scalar(select(AppSetting).where(AppSetting.setting_key == THEME_SETTING_KEY))
+    return setting.setting_value if setting and setting.setting_value in {"LIGHT", "DARK"} else "LIGHT"
+
+
+def save_theme_mode(session: Session, mode: str, actor: User) -> None:
+    if mode not in {"LIGHT", "DARK"}:
+        raise ValueError("Mode tampilan tidak dikenal.")
+    setting = session.scalar(select(AppSetting).where(AppSetting.setting_key == THEME_SETTING_KEY))
+    if setting:
+        setting.setting_value = mode
+    else:
+        session.add(AppSetting(setting_key=THEME_SETTING_KEY, setting_value=mode))
+    record_event(session, "GLOBAL_THEME_CHANGED", actor=actor, target_type="Application Theme", details={"mode": mode})
+    session.commit()
 
 
 def hero_file(session: Session) -> Path | None:

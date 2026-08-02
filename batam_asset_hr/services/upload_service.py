@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from config.settings import COMPANIES
-from models.models import CareerHistory, CompetencyRecord, Employee, LeadershipBehaviorAssessment, PerformanceAppraisal, SuccessionPlan, TalentAssessment, User
+from models.models import CareerHistory, CertificationRecord, CompetencyRecord, DisciplinaryAction, Employee, LeadershipBehaviorAssessment, PerformanceAppraisal, SuccessionPlan, TalentAssessment, TrainingRecord, User
 from services.audit_service import record_event
 
 
@@ -26,6 +26,9 @@ SHEET_ALIASES = {
     "talent_assessment": "talent",
     "medco_leadership_behavior": "leadership",
     "succession_plan": "succession",
+    "disciplinary_actions": "discipline",
+    "certifications": "certifications",
+    "training_records": "training",
 }
 REQUIRED_COLUMNS = {
     "basic": {"employee_code", "company", "full_name"},
@@ -35,6 +38,9 @@ REQUIRED_COLUMNS = {
     "talent": {"employee_code", "assessment_year", "potential_score", "readiness_level"},
     "leadership": {"employee_code", "assessment_year", "behavior_code", "behavior_name", "current_level"},
     "succession": {"position_code", "company", "successor_employee_code"},
+    "discipline": {"employee_code", "action_date", "action_category"},
+    "certifications": {"employee_code", "certification_name"},
+    "training": {"employee_code", "program_name"},
 }
 
 
@@ -60,6 +66,15 @@ def template_workbook() -> bytes:
         ),
         "succession_plan": pd.DataFrame(
             [{"position_code": "MEB-OPS-LEAD", "company": "MEB", "critical_position": "TRUE", "incumbent_employee_code": "MEB-010", "successor_employee_code": "MEB-001", "successor_rank": "PRIMARY", "successor_readiness": "READY_1_TO_2_YEARS", "successor_gap": "Grow People Capabilities", "development_action": "Mentoring", "target_ready_date": "2027-01-01", "succession_status": "ACTIVE"}]
+        ),
+        "disciplinary_actions": pd.DataFrame(
+            [{"employee_code": "MEB-001", "action_date": "2024-02-01", "action_category": "Coaching", "status": "Closed", "notes": "Example only"}]
+        ),
+        "certifications": pd.DataFrame(
+            [{"employee_code": "MEB-001", "certification_name": "Project Management", "issuer": "Internal Academy", "certificate_number": "CERT-001", "issue_date": "2024-01-01", "expiry_date": "2027-01-01", "status": "Active"}]
+        ),
+        "training_records": pd.DataFrame(
+            [{"employee_code": "MEB-001", "program_name": "Leadership Essentials", "provider": "Internal Academy", "start_date": "2025-01-10", "end_date": "2025-01-12", "completion_status": "Completed", "linked_competency": "Grow People Capabilities"}]
         ),
     }
     output = BytesIO()
@@ -110,7 +125,7 @@ def _validate_frame(kind: str, frame: pd.DataFrame) -> list[str]:
 
 
 def import_workbook(session: Session, workbook: bytes, actor: User) -> dict:
-    totals = {"employees": 0, "career_records": 0, "appraisals": 0, "competencies": 0, "talent_assessments": 0, "leadership_assessments": 0, "succession_plans": 0}
+    totals = {"employees": 0, "career_records": 0, "appraisals": 0, "competencies": 0, "talent_assessments": 0, "leadership_assessments": 0, "succession_plans": 0, "disciplinary_actions": 0, "certifications": 0, "training_records": 0}
     try:
         excel = pd.ExcelFile(BytesIO(workbook), engine="openpyxl")
         recognized = [(name, _sheet_kind(name)) for name in excel.sheet_names]
@@ -148,6 +163,15 @@ def import_workbook(session: Session, workbook: bytes, actor: User) -> dict:
                 elif kind == "succession":
                     _upsert_succession_plan(session, row)
                     totals["succession_plans"] += 1
+                elif kind == "discipline":
+                    _upsert_disciplinary_action(session, row)
+                    totals["disciplinary_actions"] += 1
+                elif kind == "certifications":
+                    _upsert_certification(session, row)
+                    totals["certifications"] += 1
+                elif kind == "training":
+                    _upsert_training_record(session, row)
+                    totals["training_records"] += 1
         record_event(session, "MASS_IMPORT_COMPLETED", actor=actor, target_type="Workbook", details=totals)
         session.commit()
     except Exception as error:
@@ -302,3 +326,43 @@ def _upsert_succession_plan(session: Session, row) -> None:
     record.development_action = _clean(row.get("development_action"))
     record.target_ready_date = _date(row.get("target_ready_date"))
     record.succession_status = _clean(row.get("succession_status"))
+
+
+def _upsert_disciplinary_action(session: Session, row) -> None:
+    employee = _employee(session, row["employee_code"])
+    action_date = _date(row["action_date"])
+    category = _clean(row["action_category"])
+    record = session.scalar(select(DisciplinaryAction).where(DisciplinaryAction.employee_id == employee.id, DisciplinaryAction.action_date == action_date, DisciplinaryAction.action_category == category))
+    if not record:
+        record = DisciplinaryAction(employee_id=employee.id, action_date=action_date, action_category=category)
+        session.add(record)
+    record.status = _clean(row.get("status"))
+    record.notes = _clean(row.get("notes"))
+
+
+def _upsert_certification(session: Session, row) -> None:
+    employee = _employee(session, row["employee_code"])
+    name = _clean(row["certification_name"])
+    record = session.scalar(select(CertificationRecord).where(CertificationRecord.employee_id == employee.id, CertificationRecord.certification_name == name))
+    if not record:
+        record = CertificationRecord(employee_id=employee.id, certification_name=name)
+        session.add(record)
+    record.issuer = _clean(row.get("issuer"))
+    record.certificate_number = _clean(row.get("certificate_number"))
+    record.issue_date = _date(row.get("issue_date"))
+    record.expiry_date = _date(row.get("expiry_date"))
+    record.status = _clean(row.get("status"))
+
+
+def _upsert_training_record(session: Session, row) -> None:
+    employee = _employee(session, row["employee_code"])
+    name = _clean(row["program_name"])
+    record = session.scalar(select(TrainingRecord).where(TrainingRecord.employee_id == employee.id, TrainingRecord.program_name == name))
+    if not record:
+        record = TrainingRecord(employee_id=employee.id, program_name=name)
+        session.add(record)
+    record.provider = _clean(row.get("provider"))
+    record.start_date = _date(row.get("start_date"))
+    record.end_date = _date(row.get("end_date"))
+    record.completion_status = _clean(row.get("completion_status"))
+    record.linked_competency = _clean(row.get("linked_competency"))
