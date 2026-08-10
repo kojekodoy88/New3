@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from services.archive_service import archived_employees, restore_employee
+from services.archive_service import archived_employees, permanently_delete_employee, restore_employee
 
 
 def render(session, actor) -> None:
@@ -20,4 +20,14 @@ def render(session, actor) -> None:
     if st.button("Restore employee to active data", type="primary", use_container_width=True):
         restore_employee(session, employee, actor)
         st.success("Employee record and related information were restored to active views.")
+        st.rerun()
+    st.divider()
+    st.warning("Permanent deletion cannot be undone. It removes this archived employee, related career/PA/talent/competency/training/certification/discipline records, succession references, and local photo. Audit logs remain separately retained.")
+    confirmation = st.text_input("Type DELETE to permanently remove this archived employee", key="permanent-delete-confirmation")
+    if st.button("Permanently delete archived employee", key="permanent-delete-employee", use_container_width=True):
+        if confirmation != "DELETE":
+            st.error("Type DELETE exactly before using permanent deletion.")
+            return
+        permanently_delete_employee(session, employee, actor)
+        st.success("The archived employee and related data were permanently deleted. Audit history remains available.")
         st.rerun()

@@ -109,3 +109,9 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 - Archived employees and all linked history are excluded from active dashboards, talent mapping, Employee 360, comparisons, reports, photos, and export data while remaining available for Admin restoration.
 - Added Administrator-only Employee Archive workspace; archive/restore actions are retained in audit logs.
 - Fixed and retested the remaining Leadership Report retirement-horizon leak; archived employees are now excluded from every active report path.
+
+## Feature Added — Permanent Archived-Data Deletion (2026-08-10)
+- Added Administrator-only permanent deletion for archived employees with exact DELETE confirmation.
+- Permanent deletion removes linked career, PA, competencies, talent, leadership, discipline, certification, training, succession references, and local photo files.
+- Audit logs remain retained independently with employee number, full name, and company context after deletion.
+- Static verification passed for admin-only access, cascade behavior, succession cleanup, safe photo deletion ordering, confirmation, and audit retention.
