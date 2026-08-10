@@ -7,6 +7,7 @@ from sqlalchemy import select
 
 from config.settings import COMPANIES
 from models.models import Employee
+from services.archive_service import archive_employee
 from services.audit_service import record_event
 
 
@@ -14,7 +15,7 @@ def render(session, actor) -> None:
     st.markdown('<div class="page-kicker">CONTROLLED HR DATA ENTRY</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="page-title">Employee data management</h1>', unsafe_allow_html=True)
     st.markdown('<p class="page-subtitle">Create or update core employee data one record at a time. Career, competency, and talent history can be imported through the structured workbook.</p>', unsafe_allow_html=True)
-    employees = list(session.scalars(select(Employee).order_by(Employee.full_name)))
+    employees = list(session.scalars(select(Employee).where(Employee.is_archived.is_(False)).order_by(Employee.full_name)))
     options = [None] + employees
     selected = st.selectbox("Select an employee to update or create a new record", options, format_func=lambda item: "Create new employee" if item is None else f"{item.employee_code} · {item.full_name}")
     with st.form("employee_management_form"):
@@ -36,6 +37,15 @@ def render(session, actor) -> None:
             grade = st.text_input("Grade", value=selected.current_grade or "" if selected else "")
             manager = st.text_input("Manager employee number", value=selected.manager_employee_code or "" if selected else "")
         saved = st.form_submit_button("Save employee record", type="primary", use_container_width=True)
+    archive_clicked = False
+    if selected:
+        st.divider()
+        st.warning("Archive removes this employee and all related records from active dashboards, reports, talent views, and comparisons. An Administrator can restore the record later.")
+        archive_clicked = st.button("Archive employee", key="archive-employee", use_container_width=True)
+    if archive_clicked:
+        archive_employee(session, selected, actor)
+        st.success("Employee was moved to the archive.")
+        st.rerun()
     if not saved:
         return
     if not employee_code.strip() or not full_name.strip():

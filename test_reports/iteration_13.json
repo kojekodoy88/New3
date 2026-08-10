@@ -1,0 +1,31 @@
+{
+  "summary": "Static code-level verification of the soft-archive feature (per review request, no runtime). Reviewed models, migration, seed, archive_service, analytics_service, talent_service, export_service, department_compare_service, report_service, employee_management, employee_archive, employee_360, reports, succession, photo_management, upload_service, audit_service, and app.py. All active-data query paths were audited for `Employee.is_archived.is_(False)`. All files compile cleanly. One active-data leak was found in the Leadership Report pack (retirement horizon section).",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "services/report_service.py::group_report (line 58)", "issue": "`query = select(Employee)` has NO `is_archived.is_(False)` filter. The retirement-horizon table in the downloadable Workforce Intelligence report pack (Leadership Reports > BATAM Group / per-company) will still include archived employees. This violates review requirement #4 ('reports ... filter is_archived == False'). Note: dashboard_metrics, pa_trend, competency_gaps used elsewhere in the same report ARE filtered, so the metrics tiles are correct, but the retirement rows loop iterates unfiltered employees.", "priority": "HIGH"}
+    ],
+    "minor": []
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [
+    "In /app/batam_asset_hr/services/report_service.py::group_report, change `query = select(Employee)` to `query = select(Employee).where(Employee.is_archived.is_(False))` so the retirement horizon table in the leadership report pack excludes archived employees."
+  ],
+  "critical_code_review_comments": [
+    "models/models.py: Employee has `is_archived: bool NOT NULL default False` (indexed) and `archived_at: DateTime(timezone=True) nullable` — matches requirement #1. Cascade='all, delete-orphan' is retained on child relationships but archive does NOT delete the parent, so child records are preserved for restore (requirement #5 satisfied via parent filter, not physical delete).",
+    "database/migrations.py::apply_local_migrations safely ALTERs existing SQLite `employees` table to add `is_archived BOOLEAN NOT NULL DEFAULT 0` and `archived_at DATETIME` only when missing — safe for existing local installs (requirement #1).",
+    "services/archive_service.py: archive_employee() only flips is_archived=True and archived_at=now, then records an EMPLOYEE_ARCHIVED audit event; restore_employee() flips them back and records EMPLOYEE_RESTORED. No session.delete anywhere — audit history is preserved (requirement #2).",
+    "pages/employee_management.py line 44 exposes an 'Archive employee' button ONLY for a selected active employee; restore is nowhere in this page. pages/employee_archive.py has the restore action and is Admin-gated in app.py (lines 76 and 101-105 double-gate). HR Editor (can_edit_hr_data but not is_admin) can NOT see 'Employee Archive' in the sidebar radio options (requirements #3 and #6).",
+    "Active-data filters verified (`Employee.is_archived.is_(False)`): analytics_service.dashboard_metrics/pa_trend/competency_gaps ✓, talent_service.talent_snapshot ✓, export_service.workforce_frame ✓, department_compare_service.available_departments + company_department_comparison ✓, pages/employee_360 ✓, pages/reports.py Employee-360 tab ✓, pages/succession ✓, pages/employee_management selection ✓, pages/photo_management ✓, services/upload_service._employee() also filters archived so mass import cannot mutate archived records ✓.",
+    "Requirement #5 (child data hidden): child records live on the employee via relationships (competencies, appraisals, leadership_assessments, career_history, etc.). Because every active view iterates children only through a parent Employee query already filtered by is_archived=False, orphaned/archived-linked child rows never surface. Confirmed by inspection of employee_360, talent_service, department_compare_service (competency loop), succession, and export_service.",
+    "app.py py_compile OK; all touched files py_compile OK.",
+    "audit_service.record_event is append-only insert; no code path deletes or truncates AuditLog. EMPLOYEE_ARCHIVED / EMPLOYEE_RESTORED events therefore remain independently retained (requirement #2)."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (static review only)", "frontend": "N/A (static review only)"},
+  "seed_data_creation": "None",
+  "should_call_test_agent_after_fix": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "One bug to fix: add `is_archived.is_(False)` filter to services/report_service.py::group_report's Employee query (line 58). All other archive-scope filters are correctly in place. If runtime testing is later requested, install /app/batam_asset_hr/requirements.txt and run `streamlit run /app/batam_asset_hr/app.py`, sign in as ADMIN, archive an employee via Employee Data page, then verify (a) they disappear from Dashboard/Employee 360/Talent Mapping/Department & Company Compare/Succession/Report Export Center/Leadership Reports (both Employee-360 pack AND Workforce Intelligence pack retirement horizon after the fix), (b) they only reappear in Admin's 'Employee Archive' page, (c) 'Employee Archive' is invisible in the sidebar for an HR_EDITOR user.",
+  "rca_of_the_issue": "In services/report_service.py::group_report, only the aggregate helpers (dashboard_metrics, pa_trend, competency_gaps) apply the is_archived filter. The local Employee query used to build the retirement horizon table was ported before the archive feature and never updated. Fix: add `.where(Employee.is_archived.is_(False))` before/after the company filter on line 58."
+}

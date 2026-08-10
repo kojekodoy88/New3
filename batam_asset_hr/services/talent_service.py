@@ -8,7 +8,7 @@ from models.models import Employee
 
 
 def talent_snapshot(session: Session, company: str | None = None) -> pd.DataFrame:
-    query = select(Employee)
+    query = select(Employee).where(Employee.is_archived.is_(False))
     if company:
         query = query.where(Employee.company == company)
     rows = []

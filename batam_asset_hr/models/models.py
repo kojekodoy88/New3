@@ -83,6 +83,8 @@ class Employee(Base):
     current_grade: Mapped[str | None] = mapped_column(String(30), nullable=True)
     critical_position: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     potential_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
 
     career_history: Mapped[list[CareerHistory]] = relationship(

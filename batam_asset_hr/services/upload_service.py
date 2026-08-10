@@ -183,7 +183,7 @@ def import_workbook(session: Session, workbook: bytes, actor: User) -> dict:
 
 
 def _employee(session: Session, code: str) -> Employee:
-    employee = session.scalar(select(Employee).where(Employee.employee_code == _clean(code)))
+    employee = session.scalar(select(Employee).where(Employee.employee_code == _clean(code), Employee.is_archived.is_(False)))
     if not employee:
         raise ValueError(f"Employee code '{code}' does not exist. Import basic_employee_data first.")
     return employee

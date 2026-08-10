@@ -29,7 +29,7 @@ def render(session, company: str | None, actor) -> None:
         slug = "batam-group" if selected_company is None else selected_company.lower()
         _download_report(session, actor, "Download workforce intelligence pack", report, f"{slug}-workforce-intelligence-report.html", f"{scope} workforce pack")
     with employee_tab:
-        query = select(Employee)
+        query = select(Employee).where(Employee.is_archived.is_(False))
         if company:
             query = query.where(Employee.company == company)
         employees = list(session.scalars(query.order_by(Employee.full_name)))

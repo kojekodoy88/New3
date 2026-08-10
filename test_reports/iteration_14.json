@@ -1,0 +1,19 @@
+{
+  "summary": "Static-only retest of the archive filter regression in services/report_service.py::group_report per review request. Verified: (1) line 58 now reads `query = select(Employee).where(Employee.is_archived.is_(False))`; (2) the optional company scope on line 60 is chained AFTER the is_archived filter via `query = query.where(Employee.company == company)`, so the archive filter is preserved for both BATAM Group and per-company scope; (3) the retirement_rows loop (lines 62-66) iterates only this filtered set, so archived employees can no longer appear in the Workforce Intelligence retirement horizon; (4) Employee.is_archived is defined in models/models.py line 86 as `Boolean, NOT NULL, default=False, index=True`, so the SQL predicate is valid; (5) `python -c ast.parse(...)` and `from services import report_service` both succeed — no syntax/import regression. Bug from iteration_13 is resolved. No other active-data query paths were changed; archive history remains separately restorable by Admin as previously reviewed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "services/report_service.py::group_report (lines 58-61): `select(Employee).where(Employee.is_archived.is_(False))` is applied first, then the optional `.where(Employee.company == company)` — chaining order is correct; both filters combine with AND regardless of scope.",
+    "The other aggregates used in group_report (dashboard_metrics, pa_trend, competency_gaps) already filter archived employees, per iteration_13 audit — the report pack is now fully archive-safe.",
+    "models/models.py line 86: `is_archived` is indexed, so the added WHERE clause is efficient."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (static review only)", "frontend": "skipped per request"},
+  "seed_data_creation": "None",
+  "should_call_test_agent_after_fix": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Archive-filter regression fully resolved across all report code paths. If runtime verification is later requested, follow the reproduction steps documented in iteration_13 context (archive an employee, generate Leadership Reports > Workforce Intelligence pack for BATAM Group and for the archived employee's company, confirm the retirement horizon table excludes the archived name).",
+  "rca_of_the_issue": "Iteration 13 identified that services/report_service.py::group_report built its own Employee query without the is_archived filter. The fix added `.where(Employee.is_archived.is_(False))` to that select before the optional company scope, closing the last active-data leak into the leadership retirement horizon report."
+}

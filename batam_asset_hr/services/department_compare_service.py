@@ -13,7 +13,7 @@ from services.analytics_service import age_on
 def available_departments(session: Session) -> list[str]:
     departments = session.scalars(
         select(Employee.department)
-        .where(Employee.department.is_not(None), Employee.department != "")
+        .where(Employee.is_archived.is_(False), Employee.department.is_not(None), Employee.department != "")
         .distinct()
         .order_by(Employee.department)
     )
@@ -26,6 +26,7 @@ def company_department_comparison(session: Session, department: str, companies: 
         employees = list(
             session.scalars(
                 select(Employee).where(
+                    Employee.is_archived.is_(False),
                     Employee.company == company,
                     Employee.department == department,
                 )

@@ -55,7 +55,7 @@ def _metric(label: str, value: int, orange: bool = False) -> str:
 def group_report(session: Session, company: str | None) -> str:
     scope = company or "BATAM Group"
     metrics = dashboard_metrics(session, company)
-    query = select(Employee)
+    query = select(Employee).where(Employee.is_archived.is_(False))
     if company:
         query = query.where(Employee.company == company)
     employees = list(session.scalars(query.order_by(Employee.company, Employee.full_name)))

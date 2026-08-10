@@ -35,7 +35,7 @@ def days_to_retirement(employee: Employee) -> int | None:
 
 
 def dashboard_metrics(session: Session, company: str | None = None) -> dict:
-    employee_query = select(Employee)
+    employee_query = select(Employee).where(Employee.is_archived.is_(False))
     if company:
         employee_query = employee_query.where(Employee.company == company)
     employees = list(session.scalars(employee_query))
@@ -52,7 +52,7 @@ def dashboard_metrics(session: Session, company: str | None = None) -> dict:
 
 
 def pa_trend(session: Session, company: str | None = None) -> pd.DataFrame:
-    query = select(PerformanceAppraisal.appraisal_year, func.avg(PerformanceAppraisal.score).label("average_score")).join(Employee)
+    query = select(PerformanceAppraisal.appraisal_year, func.avg(PerformanceAppraisal.score).label("average_score")).join(Employee).where(Employee.is_archived.is_(False))
     if company:
         query = query.where(Employee.company == company)
     query = query.group_by(PerformanceAppraisal.appraisal_year).order_by(PerformanceAppraisal.appraisal_year.desc()).limit(5)
@@ -61,7 +61,7 @@ def pa_trend(session: Session, company: str | None = None) -> pd.DataFrame:
 
 
 def competency_gaps(session: Session, company: str | None = None) -> pd.DataFrame:
-    query = select(CompetencyRecord.competency_name, func.count(CompetencyRecord.id).label("gap_count")).join(Employee).where(CompetencyRecord.current_level < CompetencyRecord.required_level)
+    query = select(CompetencyRecord.competency_name, func.count(CompetencyRecord.id).label("gap_count")).join(Employee).where(Employee.is_archived.is_(False), CompetencyRecord.current_level < CompetencyRecord.required_level)
     if company:
         query = query.where(Employee.company == company)
     query = query.group_by(CompetencyRecord.competency_name).order_by(func.count(CompetencyRecord.id).desc())

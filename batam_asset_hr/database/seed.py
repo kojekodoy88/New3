@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from config.settings import BOOTSTRAP_EMAIL, BOOTSTRAP_NAME, BOOTSTRAP_PASSWORD
 from database.connection import Base, SessionLocal, engine
+from database.migrations import apply_local_migrations
 from models.models import User
 from services.audit_service import record_event
 from services.auth_service import hash_password, validate_password, verify_password
@@ -11,6 +12,7 @@ from services.auth_service import hash_password, validate_password, verify_passw
 
 def initialize_database() -> None:
     Base.metadata.create_all(bind=engine)
+    apply_local_migrations()
     if not BOOTSTRAP_EMAIL or not BOOTSTRAP_PASSWORD:
         return
     password_error = validate_password(BOOTSTRAP_PASSWORD)

@@ -11,7 +11,7 @@ def render(session, actor) -> None:
     st.markdown('<div class="page-kicker">LOCAL MEDIA MANAGEMENT</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="page-title">Employee photos</h1>', unsafe_allow_html=True)
     st.markdown('<p class="page-subtitle">Upload photos directly to the protected local application folder. Photos are never sent outside this machine.</p>', unsafe_allow_html=True)
-    employees = list(session.scalars(select(Employee).order_by(Employee.company, Employee.full_name)))
+    employees = list(session.scalars(select(Employee).where(Employee.is_archived.is_(False)).order_by(Employee.company, Employee.full_name)))
     if not employees:
         st.info("Import basic employee data before managing photos.")
         return

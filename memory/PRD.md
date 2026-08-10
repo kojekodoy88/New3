@@ -103,3 +103,9 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 - Users select one Department and 2–3 companies (MEB, ELB, DEB) to compare the exact same department across entities.
 - Displays local headcount, average age, average tenure, critical-position count, competency gaps, plus a local visual comparison chart.
 - Static verification confirmed same-department SQL filtering, read-only behavior, trusted-user access, and offline-only operation.
+
+## Bug Fix — Active vs Archived Employee Data (2026-08-10)
+- Added soft archive fields and safe SQLite migration support for existing employee databases.
+- Archived employees and all linked history are excluded from active dashboards, talent mapping, Employee 360, comparisons, reports, photos, and export data while remaining available for Admin restoration.
+- Added Administrator-only Employee Archive workspace; archive/restore actions are retained in audit logs.
+- Fixed and retested the remaining Leadership Report retirement-horizon leak; archived employees are now excluded from every active report path.

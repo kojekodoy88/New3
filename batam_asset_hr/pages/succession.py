@@ -25,7 +25,7 @@ def _nine_box(performance: float | None, potential: float | None) -> str:
 def render(session, company: str | None) -> None:
     st.markdown('<div class="page-kicker">WORKFORCE CONTINUITY</div>', unsafe_allow_html=True)
     st.markdown('<h1 class="page-title">Succession & retirement</h1>', unsafe_allow_html=True)
-    query = select(Employee)
+    query = select(Employee).where(Employee.is_archived.is_(False))
     if company:
         query = query.where(Employee.company == company)
     employees = list(session.scalars(query.order_by(Employee.company, Employee.full_name)))
