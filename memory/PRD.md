@@ -97,3 +97,9 @@ Create a complete, production-ready, strictly local and offline BATAM ASSET HR I
 - Translated login, post-login navigation, Employee Data, Landing Appearance, Talent Mapping, and Report Export Center user-facing text into professional English.
 - Updated workforce report headers so the on-screen preview plus PDF, Word, PowerPoint, and Excel outputs use English labels.
 - Verified all primary page modules are English; corrected the report-export data labels identified during review.
+
+## Feature Added — Department & Company Compare (2026-08-10)
+- Added a read-only Department & Company Compare workspace for all authenticated users.
+- Users select one Department and 2–3 companies (MEB, ELB, DEB) to compare the exact same department across entities.
+- Displays local headcount, average age, average tenure, critical-position count, competency gaps, plus a local visual comparison chart.
+- Static verification confirmed same-department SQL filtering, read-only behavior, trusted-user access, and offline-only operation.

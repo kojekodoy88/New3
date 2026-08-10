@@ -6,7 +6,7 @@ from config.settings import COMPANIES
 from config.styles import apply_theme
 from database.connection import get_session
 from database.seed import initialize_database
-from pages import audit_log, backup_restore, dashboard, employee_360, employee_management, export_center, landing_appearance, photo_management, reports, succession, talent_mapping, upload_page, user_management
+from pages import audit_log, backup_restore, dashboard, department_company_compare, employee_360, employee_management, export_center, landing_appearance, photo_management, reports, succession, talent_mapping, upload_page, user_management
 from services.auth_service import authenticate, can_edit_hr_data, is_admin
 from services.landing_media_service import hero_file, theme_mode
 
@@ -69,7 +69,7 @@ def application() -> None:
             st.markdown('<div class="brand-lockup"><h1>BATAM ASSET<br>PEOPLE INTELLIGENCE<br>PLATFORM</h1><p>MEB · ELB · DEB</p></div>', unsafe_allow_html=True)
             st.caption(f"Signed in as {user.full_name}")
             scope_label = st.selectbox("Data scope", ("BATAM Group",) + COMPANIES)
-            page_options = ["Executive Dashboard", "Employee 360", "Talent Mapping", "Succession & Retirement", "Leadership Reports", "Report Export Center"]
+            page_options = ["Executive Dashboard", "Employee 360", "Talent Mapping", "Department & Company Compare", "Succession & Retirement", "Leadership Reports", "Report Export Center"]
             if can_edit_hr_data(user):
                 page_options += ["Employee Data", "Mass Data Import"]
             if is_admin(user):
@@ -85,6 +85,8 @@ def application() -> None:
             employee_360.render(session, company)
         elif selected_page == "Talent Mapping":
             talent_mapping.render(session, company)
+        elif selected_page == "Department & Company Compare":
+            department_company_compare.render(session)
         elif selected_page == "Succession & Retirement":
             succession.render(session, company)
         elif selected_page == "Leadership Reports":
